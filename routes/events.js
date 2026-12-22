@@ -149,7 +149,7 @@ router.post('/events/:id/register', requireLogin, (req, res) => {
   const errors = [];
   if (name.length < 2 || name.length > 100) errors.push('Please enter your full name.');
   if (!YEAR_LEVELS.includes(year_level)) errors.push('Please select your year level.');
-  if (!/^[A-Z0-9][A-Z0-9 -]{0,9}$/.test(section)) errors.push('Please enter your section (for example 2A).');
+  if (!/^[A-Z0-9][A-Z0-9 -]{0,9}$/.test(section)) errors.push('Please enter your section (for example A).');
   if (!department) errors.push('Your account has no department. Please contact the administrator.');
 
   if (errors.length) {

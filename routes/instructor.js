@@ -33,7 +33,7 @@ router.get('/students', (req, res) => {
   const sectionCodes = User.parseSectionCodes(req.user.section);
   const grouped = {};
   for (const s of students) {
-    const key = `${s.program || 'Unknown'} — ${s.section || 'Unknown'}`;
+    const key = `${s.program || 'Unknown'} — ${s.year_level || 'Unknown year'} — Section ${s.section || 'Unknown'}`;
     grouped[key] ??= [];
     grouped[key].push(s);
   }
