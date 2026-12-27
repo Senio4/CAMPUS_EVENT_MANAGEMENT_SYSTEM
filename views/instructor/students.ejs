@@ -27,7 +27,7 @@
       <div class="scroll-x">
         <table>
           <thead>
-            <tr><th>Name</th><th>Email</th><th>Year Level</th><th></th></tr>
+            <tr><th>Name</th><th>Student ID</th><th>Email</th><th>Year Level</th><th></th></tr>
           </thead>
           <tbody>
             <% students.forEach(s => { %>
@@ -35,9 +35,10 @@
                 <td>
                   <a class="att-person" href="/instructor/students/<%= s.id %>" style="color:inherit;text-decoration:none">
                     <%- include('../partials/avatar', { avatarPath: s.avatar_path, name: s.name, size: 'sm' }) %>
-                    <strong><%= s.name %></strong>
+                    <strong><%= s.display_name || s.name %></strong>
                   </a>
                 </td>
+                <td class="nowrap"><%= s.student_id || '—' %></td>
                 <td><%= s.email %></td>
                 <td><%= s.year_level || '—' %></td>
                 <td><a class="btn small secondary" href="/instructor/students/<%= s.id %>">View profile</a></td>

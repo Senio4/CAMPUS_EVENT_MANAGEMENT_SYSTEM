@@ -26,6 +26,7 @@
     <p style="margin:0 0 14px"><span class="pill open" style="text-transform:capitalize"><%= person.role %></span></p>
 
     <dl class="profile-facts">
+      <% if (person.role === 'student') { %><div><dt>Student ID</dt><dd><%= person.student_id || '—' %></dd></div><% } %>
       <div><dt>Email</dt><dd><%= person.email %></dd></div>
       <% if (person.college) { %><div><dt>College</dt><dd><%= person.college %></dd></div><% } %>
       <% if (person.department) { %><div><dt>Department</dt><dd><%= person.department %></dd></div><% } %>

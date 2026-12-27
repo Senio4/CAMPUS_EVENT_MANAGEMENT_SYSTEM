@@ -51,6 +51,11 @@ function notFound(res) {
 }
 
 function trimString(v) { return (v == null ? '' : String(v)).trim(); }
+// Student ID: 4-20 characters, letters / digits / hyphens (e.g. 2024-00123).
+function isStudentId(v) {
+  return /^[A-Za-z0-9][A-Za-z0-9-]{3,19}$/.test(String(v || ''));
+}
+
 function isEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
 function isStrongPassword(v) {
   return typeof v === 'string' && v.length >= 8 && /[A-Za-z]/.test(v) && /\d/.test(v);
@@ -113,6 +118,33 @@ function rowLabels(r) {
   };
 }
 
+// ---------------------------------------------------------------
+// NAMES: split a full name into last / first so lists sort by last name.
+// Uses the saved last_name when the name ends with it (handles "Dela Cruz");
+// otherwise the last word is treated as the last name.
+// ---------------------------------------------------------------
+function nameParts(r) {
+  const full = String((r && r.name) || '').trim().replace(/\s+/g, ' ');
+  const ln = String((r && r.last_name) || '').trim().replace(/\s+/g, ' ');
+  if (ln && full.length > ln.length && full.toLowerCase().endsWith(' ' + ln.toLowerCase())) {
+    return { last: full.slice(full.length - ln.length), first: full.slice(0, full.length - ln.length).trim() };
+  }
+  const words = full.split(' ');
+  if (words.length < 2) return { last: full, first: '' };
+  return { last: words[words.length - 1], first: words.slice(0, -1).join(' ') };
+}
+
+function displayName(r) {
+  const p = nameParts(r);
+  return p.first ? `${p.last}, ${p.first}` : p.last;
+}
+
+function compareByName(a, b) {
+  const pa = nameParts(a), pb = nameParts(b);
+  const opt = { sensitivity: 'base' };
+  return pa.last.localeCompare(pb.last, undefined, opt) || pa.first.localeCompare(pb.first, undefined, opt);
+}
+
 function groupAttendance(rows) {
   const deps = new Map();
   for (const r of rows) {
@@ -121,7 +153,7 @@ function groupAttendance(rows) {
     const groups = deps.get(dep);
     const key = `${prog}|${yr}|${sec}`;
     if (!groups.has(key)) groups.set(key, { program: prog, year_level: yr, section: sec, rows: [] });
-    groups.get(key).rows.push(r);
+    groups.get(key).rows.push({ ...r, display_name: displayName(r) });
   }
 
   return [...deps.entries()]
@@ -134,7 +166,7 @@ function groupAttendance(rows) {
           a.section.localeCompare(b.section))
         .map(g => ({
           ...g,
-          rows: g.rows.sort((a, b) => a.name.localeCompare(b.name)),
+          rows: g.rows.sort(compareByName),
           total: g.rows.length,
           present: g.rows.filter(x => x.present).length,
         }));
@@ -194,13 +226,13 @@ function csvCell(v) {
 
 function attendanceCsv(rows) {
   const ordered = groupAttendance(rows).flatMap(d => d.groups.flatMap(g => g.rows));
-  const header = ['No.', 'Name', 'Email', 'Department', 'Program', 'Year Level', 'Section', 'Status', 'Date Present', 'Time Present'];
+  const header = ['No.', 'Student ID', 'Last Name', 'First Name', 'Email', 'Department', 'Program', 'Year Level', 'Section', 'Status', 'Date Present', 'Time Present'];
   const lines = [header.map(csvCell).join(',')];
   ordered.forEach((r, i) => {
     const l = rowLabels(r);
     const t = phTime(r.present_at);
     lines.push([
-      i + 1, r.name, r.email, l.department, l.program, l.year_level, l.section,
+      i + 1, r.student_id || '', nameParts(r).last, nameParts(r).first, r.email, l.department, l.program, l.year_level, l.section,
       r.present ? 'PRESENT' : 'ABSENT',
       t ? t.date : '', t ? t.time : '',
     ].map(csvCell).join(','));
@@ -220,6 +252,7 @@ function attendanceFilename(event, q = {}) {
 module.exports = {
   phTime, formatPresentAt, slug, filterAttendance, attendanceCsv, attendanceFilename, rowLabels,
   eligibleCodes, collegeName, eligibilityNames, eligibilityLabel, checkEligibility, groupAttendance,
+  nameParts, displayName, compareByName, isStudentId,
   formatDate, formatDateOnly, eventStatus, venueLabel, venueColor,
   notFound, trimString, isEmail, isStrongPassword,
   VENUES, BUILDINGS,

@@ -1810,3 +1810,21 @@ a.user-chip:hover { text-decoration: none; }
 .profile-facts > div { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; font-size: 14px; }
 .profile-facts dt { color: var(--text-muted); font-weight: 600; }
 .profile-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* Registration offers 3 roles (student, organizer, instructor) */
+.register-shell .role-grid { grid-template-columns: repeat(3, 1fr); }
+
+/* ---------- Login: choose which section (role) you are logging in to ---------- */
+.login-roles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.login-role {
+  display: flex; align-items: center; justify-content: center;
+  padding: 9px 4px; border: 1.5px solid var(--border); border-radius: 10px;
+  background: var(--bg-elev); color: var(--text);
+  font-size: 13px; font-weight: 600; cursor: pointer; text-align: center;
+  transition: border-color .15s ease, background .15s ease;
+}
+.login-role input { position: absolute; opacity: 0; pointer-events: none; }
+.login-role:hover { border-color: var(--cspc-blue); }
+.login-role.active { border-color: var(--cspc-blue); background: var(--cspc-blue); color: #fff; }
+.login-role:focus-within { outline: 2px solid var(--cspc-blue); outline-offset: 2px; }
+@media (max-width: 420px) { .login-roles { grid-template-columns: repeat(2, 1fr); } }

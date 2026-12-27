@@ -3,7 +3,7 @@ const db = require('../config/db');
 // What the student typed on the registration form wins; old registrations fall back to the profile.
 const REG_FIELDS = `
   COALESCE(r.reg_name, u.name)                                   AS name,
-  u.email, u.college, u.avatar_path,
+  u.email, u.college, u.avatar_path, u.student_id, u.last_name,
   COALESCE(r.reg_department, u.department)                       AS department,
   COALESCE(r.reg_program, u.program)                             AS program,
   COALESCE(r.reg_year_level, u.year_level)                       AS year_level,
@@ -146,14 +146,11 @@ function stats() {
 function instructorCondition(instructor) {
   const User = require('./user');
   if (!instructor || instructor.role !== 'instructor') return null;
-  const parts = [];
-  const params = [];
-  for (const code of User.parseSectionCodes(instructor.section)) {
-    const longProgram = User.programShortToLong(code.program);
-    if (!longProgram) continue;
-    parts.push("(COALESCE(r.reg_program, u.program) = ? AND UPPER(TRIM(COALESCE(r.reg_section, u.section))) = ?)");
-    params.push(longProgram, code.section);
-  }
+  const { parts, params } = User.sectionConditions(instructor, {
+    program: 'COALESCE(r.reg_program, u.program)',
+    section: 'UPPER(TRIM(COALESCE(r.reg_section, u.section)))',
+    year: 'COALESCE(r.reg_year_level, u.year_level)',
+  });
   return parts.length ? { sql: '(' + parts.join(' OR ') + ')', params } : null;
 }
 

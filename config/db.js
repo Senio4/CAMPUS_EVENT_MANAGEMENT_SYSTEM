@@ -12,8 +12,8 @@ db.pragma('foreign_keys = ON');
 
 const current = db.pragma('user_version', { simple: true });
 if (current !== SCHEMA_VERSION) {
-  console.warn(Schema mismatch (v${current} → v${SCHEMA_VERSION}). Rebuilding database...);
-  db.exec(DROP TABLE IF EXISTS registrations; DROP TABLE IF EXISTS events; DROP TABLE IF EXISTS users;);
+  console.warn(`Schema mismatch (v${current} → v${SCHEMA_VERSION}). Rebuilding database...`);
+  db.exec(`DROP TABLE IF EXISTS registrations; DROP TABLE IF EXISTS events; DROP TABLE IF EXISTS users;`);
 }
 
 db.exec(`
@@ -86,7 +86,7 @@ if (!eventCols.includes('eligible_colleges')) {
 // Migration: details the student fills in when registering for an event.
 const regCols = db.prepare('PRAGMA table_info(registrations)').all().map(c => c.name);
 for (const col of ['reg_name', 'reg_department', 'reg_program', 'reg_year_level', 'reg_section']) {
-  if (!regCols.includes(col)) db.exec(ALTER TABLE registrations ADD COLUMN ${col} TEXT);
+  if (!regCols.includes(col)) db.exec(`ALTER TABLE registrations ADD COLUMN ${col} TEXT`);
 }
 
 // Migration: optional profile picture (path under /uploads/avatars). NULL = no picture yet.
@@ -95,5 +95,16 @@ if (!userCols.includes('avatar_path')) {
   db.exec('ALTER TABLE users ADD COLUMN avatar_path TEXT');
 }
 
-db.pragma(user_version = ${SCHEMA_VERSION});
+// Migration: student ID number (students only) and last name (used to sort lists alphabetically).
+if (!userCols.includes('student_id')) {
+  db.exec('ALTER TABLE users ADD COLUMN student_id TEXT');
+}
+if (!userCols.includes('last_name')) {
+  db.exec('ALTER TABLE users ADD COLUMN last_name TEXT');
+}
+// One student ID per account (NULL is allowed for non-students and older accounts).
+db.exec("UPDATE users SET last_name = 'Dela Cruz' WHERE email = 'student@campus.test' AND last_name IS NULL");
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_student_id ON users(student_id) WHERE student_id IS NOT NULL');
+
+db.pragma(`user_version = ${SCHEMA_VERSION}`);
 module.exports = db;

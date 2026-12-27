@@ -14,7 +14,7 @@
 
   <div class="profile-info">
     <h2 class="mt-0"><%= profile.name %></h2>
-    <p class="muted" style="margin:0 0 14px"><%= profile.email %> · <span style="text-transform:capitalize"><%= profile.role %></span></p>
+    <p class="muted" style="margin:0 0 14px"><%= profile.email %><% if (profile.student_id) { %> · ID <%= profile.student_id %><% } %> · <span style="text-transform:capitalize"><%= profile.role %></span></p>
 
     <form method="POST" action="/profile/avatar" enctype="multipart/form-data" class="profile-upload">
       <input type="hidden" name="_csrf" value="<%= csrf %>">
