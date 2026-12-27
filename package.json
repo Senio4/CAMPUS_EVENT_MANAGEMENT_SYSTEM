@@ -22,7 +22,7 @@
     "qrcode": "^1.5.4"
   },
   "engines": {
-    "node": ">=18"
+    "node": "22.23.3"
   },
   "devDependencies": {
     "supertest": "^7.3.2",
