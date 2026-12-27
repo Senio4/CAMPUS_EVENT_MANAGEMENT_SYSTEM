@@ -1,6 +1,6 @@
 # Code Inspection Report
 
-- **Inspecting Group:** [Your Group Name]
+- **Inspecting Group:** campus event management
 - **Inspected Repository:** [Counterpart Group GitHub URL]
 - **Branch / Commit Inspected:** `main` (or commit hash)
 - **Date:** December 28, 2026
