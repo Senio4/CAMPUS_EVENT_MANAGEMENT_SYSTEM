@@ -2,18 +2,18 @@
 
 | ID | Title | Severity | Priority | Status | Assigned |
 |---|---|---|---|---|---|
-| DEF-012 | A plain link can log a user out | Minor | P3 | Deferred (not Critical or P1) | To assign |
-| DEF-011 | Invalid status value causes a 500 error | Minor | P3 | Deferred (not Critical or P1) | To assign |
-| DEF-010 | Wrong banner file type causes a 500 error | Minor | P2 | Deferred (not Critical or P1) | To assign |
-| DEF-009 | Event saved with dates that are not dates | Major | P2 | Deferred (not Critical or P1) | To assign |
-| DEF-008 | Form error messages do not show on the page with the error | Major | P1 | Fixed (0ea9603) | To assign |
-| DEF-007 | Database and session cookie file are committed to the repository | Critical | P1 | Fixed (43b92e9) | To assign |
-| DEF-006 | Students can register for a draft event | Major | P1 | Fixed (767bb7e) | To assign |
-| DEF-005 | Draft events are visible to students | Major | P1 | Fixed (be5b098) | To assign |
-| DEF-004 | Anyone can sign up as an organizer | Critical | P1 | Fixed (2bd99b4) | To assign |
-| DEF-003 | HTML file uploaded as a banner is served as a web page | Critical | P1 | Fixed (3c5983f) | To assign |
-| DEF-002 | Script in an account name runs on the organizer scan page | Critical | P1 | Fixed (cc45b1b) | To assign |
-| DEF-001 | App on main does not start (syntax errors in config/db.js and routes/auth.js) | Critical | P1 | Fixed (9c09fe3) | To assign |
+| DEF-012 | A plain link can log a user out | Minor | P3 | Deferred (not Critical or P1) | Kenneth |
+| DEF-011 | Invalid status value causes a 500 error | Minor | P3 | Deferred (not Critical or P1) | Joland |
+| DEF-010 | Wrong banner file type causes a 500 error | Minor | P2 | Deferred (not Critical or P1) | Joland |
+| DEF-009 | Event saved with dates that are not dates | Major | P2 | Deferred (not Critical or P1) | Joland |
+| DEF-008 | Form error messages do not show on the page with the error | Major | P1 | Fixed (0ea9603) | Jayson |
+| DEF-007 | Database and session cookie file are committed to the repository | Critical | P1 | Fixed (43b92e9) | Kenneth |
+| DEF-006 | Students can register for a draft event | Major | P1 | Fixed (767bb7e) | Jayson |
+| DEF-005 | Draft events are visible to students | Major | P1 | Fixed (be5b098) | Jayson |
+| DEF-004 | Anyone can sign up as an organizer | Critical | P1 | Fixed (2bd99b4) | Kenneth |
+| DEF-003 | HTML file uploaded as a banner is served as a web page | Critical | P1 | Fixed (3c5983f) | Jayson |
+| DEF-002 | Script in an account name runs on the organizer scan page | Critical | P1 | Fixed (cc45b1b) | Joland |
+| DEF-001 | App on main does not start (syntax errors in config/db.js and routes/auth.js) | Critical | P1 | Fixed (9c09fe3) | Kenneth |
 
 ## DEF-001
 - Title: App on main does not start (syntax errors in config/db.js and routes/auth.js)
@@ -27,7 +27,7 @@
 - Traces to: all requirements
 - File: config/db.js, routes/auth.js
 - Evidence: docs/evidence/DEF-001.txt
-- Assigned: to assign
+- Assigned: Kenneth
 - Status: Fixed (9c09fe3)
 - Retest: 2026-12-27, syntax check passes at 10d0b2b, Claude (AI)
 
@@ -43,7 +43,7 @@
 - Traces to: NFR-Security, TC-25
 - File: views/organizer/attendance.ejs
 - Evidence: docs/evidence/TC-25.png
-- Assigned: to assign
+- Assigned: Joland
 - Status: Fixed (cc45b1b)
 - Retest: 2026-12-27, Pass, Claude (AI)
 
@@ -59,7 +59,7 @@
 - Traces to: FR-1, NFR-Security, TC-18
 - File: routes/organizer.js
 - Evidence: docs/evidence/TC-18.txt
-- Assigned: to assign
+- Assigned: Jayson
 - Status: Fixed (3c5983f)
 - Retest: 2026-12-27, Pass, Claude (AI)
 
@@ -75,7 +75,7 @@
 - Traces to: NFR-Security, TC-21
 - File: routes/auth.js, views/register.ejs
 - Evidence: docs/evidence/TC-21.txt
-- Assigned: to assign
+- Assigned: Kenneth
 - Status: Fixed (2bd99b4)
 - Retest: 2026-12-27, Pass, Claude (AI)
 
@@ -91,7 +91,7 @@
 - Traces to: FR-2, TC-08
 - File: routes/events.js
 - Evidence: docs/evidence/TC-08.txt
-- Assigned: to assign
+- Assigned: Jayson
 - Status: Fixed (be5b098)
 - Retest: 2026-12-27, Pass, Claude (AI)
 
@@ -107,7 +107,7 @@
 - Traces to: FR-5, TC-09
 - File: routes/events.js
 - Evidence: docs/evidence/TC-09.txt
-- Assigned: to assign
+- Assigned: Jayson
 - Status: Fixed (767bb7e)
 - Retest: 2026-12-27, Pass, Claude (AI)
 
@@ -123,7 +123,7 @@
 - Traces to: NFR-Privacy
 - File: .gitignore, cookies.txt, data/
 - Evidence: docs/evidence/DEF-007.txt
-- Assigned: to assign
+- Assigned: Kenneth
 - Status: Fixed (43b92e9)
 - Retest: 2026-12-27, Pass (git ls-files shows neither file on merged main), Claude (AI)
 
@@ -139,7 +139,7 @@
 - Traces to: FR-1, TC-02, TC-04
 - File: app.js
 - Evidence: docs/evidence/TC-02.txt
-- Assigned: to assign
+- Assigned: Jayson
 - Status: Fixed (0ea9603)
 - Retest: 2026-12-27, Pass, Claude (AI)
 
@@ -155,7 +155,7 @@
 - Traces to: FR-1, TC-05
 - File: routes/organizer.js
 - Evidence: docs/evidence/TC-05.txt
-- Assigned: to assign
+- Assigned: Joland
 - Status: Deferred (not Critical or P1)
 - Retest: 2026-12-27, still fails, Claude (AI)
 
@@ -171,7 +171,7 @@
 - Traces to: FR-1, TC-19
 - File: routes/organizer.js
 - Evidence: docs/evidence/TC-19.txt
-- Assigned: to assign
+- Assigned: Joland
 - Status: Deferred (not Critical or P1)
 - Retest: 2026-12-27, still fails, Claude (AI)
 
@@ -187,7 +187,7 @@
 - Traces to: FR-12, TC-20
 - File: routes/organizer.js
 - Evidence: docs/evidence/TC-20.txt
-- Assigned: to assign
+- Assigned: Joland
 - Status: Deferred (not Critical or P1)
 - Retest: 2026-12-27, still fails, Claude (AI)
 
@@ -203,6 +203,6 @@
 - Traces to: NFR-Security, TC-22
 - File: routes/auth.js
 - Evidence: docs/evidence/TC-22.txt
-- Assigned: to assign
+- Assigned: Kenneth
 - Status: Deferred (not Critical or P1)
 - Retest: 2026-12-27, still fails, Claude (AI)
