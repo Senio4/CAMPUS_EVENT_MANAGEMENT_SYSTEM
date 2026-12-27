@@ -1,0 +1,14 @@
+TC-02 Title one below the minimum
+Run: 2026-12-27T13:03:37.209Z
+
+organizer: GET /login -> 200
+organizer: POST /login -> 302 Location: /organizer/events
+organizer: GET /organizer/events -> 200
+organizer: GET /profile -> 200
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 200
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 302 Location: /organizer/events/5
+
+Actual: "ab" saved: false; "abc" saved: true
+Result: Pass

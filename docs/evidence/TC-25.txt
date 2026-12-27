@@ -1,0 +1,20 @@
+TC-25 HTML in a student account name is not run on the scan page
+Run: 2026-12-27T11:55:50.255Z
+
+new student: GET /register -> 200
+new student: POST /register -> 302 Location: /login
+new student: GET /login -> 200
+new student: POST /login -> 302 Location: /
+new student: GET / -> 200
+new student: GET /profile -> 200
+organizer: GET /login -> 200
+organizer: POST /login -> 302 Location: /organizer/events
+organizer: GET /organizer/events -> 200
+organizer: GET /profile -> 200
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 302 Location: /organizer/events/4
+new student: GET /profile -> 200
+new student: POST /events/4/register -> 302 Location: /my-registrations
+
+Actual: Script from the name ran in the organizer browser
+Result: Fail

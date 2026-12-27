@@ -1,0 +1,13 @@
+TC-07 Organizer cannot reach another organizer's event
+Run: 2026-12-27T11:55:31.311Z
+
+organizer2: GET /login -> 200
+organizer2: POST /login -> 302 Location: /organizer/events
+organizer2: GET /organizer/events -> 200
+organizer2: GET /profile -> 200
+organizer2: GET /organizer/events/1 -> 404
+organizer2: GET /organizer/events/1/attendance -> 404
+organizer2: GET /organizer/events/1/export.csv -> 404
+
+Actual: 404, 404, 404
+Result: Pass

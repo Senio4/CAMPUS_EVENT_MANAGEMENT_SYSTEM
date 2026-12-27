@@ -1,0 +1,12 @@
+TC-06 Student cannot open organizer pages
+Run: 2026-12-27T11:55:31.211Z
+
+student: GET /login -> 200
+student: POST /login -> 302 Location: /
+student: GET / -> 200
+student: GET /profile -> 200
+student: GET /organizer/events -> 403
+student: GET /admin -> 403
+
+Actual: 403, 403
+Result: Pass

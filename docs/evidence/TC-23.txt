@@ -1,0 +1,19 @@
+TC-23 Updated venue is shown to students
+Run: 2026-12-27T11:55:35.843Z
+
+organizer: GET /login -> 200
+organizer: POST /login -> 302 Location: /organizer/events
+organizer: GET /organizer/events -> 200
+organizer: GET /profile -> 200
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 302 Location: /organizer/events/19
+organizer: GET /organizer/events/19 -> 200
+organizer: POST /organizer/events/19 -> 302 Location: /organizer/events/19
+student: GET /login -> 200
+student: POST /login -> 302 Location: /
+student: GET / -> 200
+student: GET /profile -> 200
+student: GET /events/19 -> 200
+
+Actual: saved: auditorium; page shows it: true
+Result: Pass

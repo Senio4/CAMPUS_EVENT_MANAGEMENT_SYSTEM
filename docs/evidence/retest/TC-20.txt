@@ -1,0 +1,12 @@
+TC-20 Invalid status value
+Run: 2026-12-27T13:03:43.847Z
+
+organizer: GET /login -> 200
+organizer: POST /login -> 302 Location: /organizer/events
+organizer: GET /organizer/events -> 200
+organizer: GET /profile -> 200
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 500
+
+Actual: status 500
+Result: Fail

@@ -1,0 +1,18 @@
+git show e3a795e (main), then node --check
+== config/db.js
+/tmp/x.js:15
+  console.warn(Schema mismatch (v${current} → v${SCHEMA_VERSION}). Rebuilding database...);
+               ^^^^^^
+
+SyntaxError: missing ) after argument list
+    at wrapSafe (node:internal/modules/cjs/loader:1713:18)
+== routes/auth.js
+/tmp/x.js:32
+    req.flash('success', Welcome back, ${user.name.split(' ')[0]}!);
+                         ^^^^^^^
+
+SyntaxError: missing ) after argument list
+    at wrapSafe (node:internal/modules/cjs/loader:1713:18)
+== same files at 10d0b2b
+config/db.js ok
+routes/auth.js ok
