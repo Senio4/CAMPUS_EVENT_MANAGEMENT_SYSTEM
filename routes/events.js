@@ -13,7 +13,7 @@ const { BUILDINGS, CATEGORIES, CAMPUS_CENTER, MAIN_GATE, COLLEGES } = require('.
 router.get('/', (req, res) => {
   const q = trimString(req.query.q);
   const status = trimString(req.query.status);
-  const events = Event.listPublic({ q, status });
+  const events = Event.listPublic({ q, status }).filter(e => e.status !== 'draft');
 
   const enriched = events.map(e => ({
     ...e,
@@ -49,7 +49,8 @@ router.get('/events/:id', (req, res) => {
   if (!Number.isFinite(id)) return res.redirect('/');
 
   const event = Event.findById(id);
-  if (!event) return res.status(404).render('error', {
+  const canSeeDraft = req.user && event && (req.user.role === 'admin' || req.user.id === event.organizer_id);
+  if (!event || (event.status === 'draft' && !canSeeDraft)) return res.status(404).render('error', {
     title: 'Event not found', code: 404,
     message: 'That event does not exist or has been removed.',
   });
