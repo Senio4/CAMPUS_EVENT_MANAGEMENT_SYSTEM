@@ -85,6 +85,7 @@ router.post('/events', upload.single('banner'), (req, res) => {
   if (errors.length) {
     if (req.file) deleteBanner(data.banner_path);
     req.flash('error', errors.join(' '));
+    res.locals.flash = { type: 'error', msg: errors.join(' ') };
     return res.render('organizer/event-form', {
       title: 'Create Event', mode: 'create', venues: VENUES, event: data,
     });
@@ -130,6 +131,7 @@ router.post('/events/:id', upload.single('banner'), (req, res) => {
   if (errors.length) {
     if (req.file) deleteBanner(data.banner_path);
     req.flash('error', errors.join(' '));
+    res.locals.flash = { type: 'error', msg: errors.join(' ') };
     return res.render('organizer/event-form', {
       title: 'Edit Event', mode: 'edit', venues: VENUES, event: { ...data, id },
     });

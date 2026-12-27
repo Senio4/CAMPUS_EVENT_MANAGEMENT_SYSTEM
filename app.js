@@ -96,6 +96,8 @@ app.use((req, res, next) => {
   next();
 });
 
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
+
 app.use('/', require('./routes/auth'));
 app.use('/', require('./routes/profile'));
 app.use('/', require('./routes/events'));
@@ -120,21 +122,4 @@ app.use((err, req, res, next) => {
   });
 });
 
-const PORT = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
-
-function startServer(port) {
-  const server = app.listen(port, () => {
-    console.log(`CSPC Campus Event Management System running at http://localhost:${port}`);
-  });
-  server.on('error', (err) => {
-    if (err.code === 'EADDRINUSE') {
-      const next = port + 1;
-      console.warn(`Port ${port} in use, trying ${next}...`);
-      startServer(next);
-      return;
-    }
-    throw err;
-  });
-}
-
-startServer(PORT);
+module.exports = app;
