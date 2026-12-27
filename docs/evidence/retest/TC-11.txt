@@ -1,0 +1,20 @@
+TC-11 Duplicate registration refused
+Run: 2026-12-27T13:03:40.253Z
+
+organizer: GET /login -> 200
+organizer: POST /login -> 302 Location: /organizer/events
+organizer: GET /organizer/events -> 200
+organizer: GET /profile -> 200
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 302 Location: /organizer/events/12
+student: GET /login -> 200
+student: POST /login -> 302 Location: /
+student: GET / -> 200
+student: GET /profile -> 200
+student: GET /profile -> 200
+student: POST /events/12/register -> 302 Location: /my-registrations
+student: GET /profile -> 200
+student: POST /events/12/register -> 302 Location: /my-registrations
+
+Actual: rows: 1
+Result: Pass

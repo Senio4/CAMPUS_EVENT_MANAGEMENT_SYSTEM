@@ -13,7 +13,7 @@ const { BUILDINGS, CATEGORIES, CAMPUS_CENTER, MAIN_GATE, COLLEGES } = require('.
 router.get('/', (req, res) => {
   const q = trimString(req.query.q);
   const status = trimString(req.query.status);
-  const events = Event.listPublic({ q, status });
+  const events = Event.listPublic({ q, status }).filter(e => e.status !== 'draft');
 
   const enriched = events.map(e => ({
     ...e,
@@ -49,7 +49,8 @@ router.get('/events/:id', (req, res) => {
   if (!Number.isFinite(id)) return res.redirect('/');
 
   const event = Event.findById(id);
-  if (!event) return res.status(404).render('error', {
+  const canSeeDraft = req.user && event && (req.user.role === 'admin' || req.user.id === event.organizer_id);
+  if (!event || (event.status === 'draft' && !canSeeDraft)) return res.status(404).render('error', {
     title: 'Event not found', code: 404,
     message: 'That event does not exist or has been removed.',
   });
@@ -88,7 +89,7 @@ function registrationGate(req, event) {
     return { ok: false, type: 'warning', msg: 'You are already registered for this event.', to: '/my-registrations' };
   }
   const live = eventStatus(event);
-  if (live === 'completed' || live === 'cancelled') {
+  if (live === 'draft' || live === 'completed' || live === 'cancelled') {
     return { ok: false, type: 'error', msg: 'Registration is closed for this event.', to: back };
   }
   if (live === 'full') {
@@ -149,7 +150,7 @@ router.post('/events/:id/register', requireLogin, (req, res) => {
   const errors = [];
   if (name.length < 2 || name.length > 100) errors.push('Please enter your full name.');
   if (!YEAR_LEVELS.includes(year_level)) errors.push('Please select your year level.');
-  if (!/^[A-Z0-9][A-Z0-9 -]{0,9}$/.test(section)) errors.push('Please enter your section (for example 2A).');
+  if (!/^[A-Z0-9][A-Z0-9 -]{0,9}$/.test(section)) errors.push('Please enter your section (for example A).');
   if (!department) errors.push('Your account has no department. Please contact the administrator.');
 
   if (errors.length) {

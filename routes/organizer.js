@@ -22,7 +22,7 @@ const MAX_SIZE = 5 * 1024 * 1024;
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase();
+    const ext = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' }[file.mimetype];
     cb(null, crypto.randomBytes(16).toString('hex') + ext);
   },
 });

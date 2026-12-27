@@ -1,0 +1,8 @@
+Before (10d0b2b): git ls-files cookies.txt data
+cookies.txt
+data/campus.db
+data/campus.db-shm
+data/campus.db-wal
+
+After (dc3be72): git ls-files cookies.txt data
+(no files)

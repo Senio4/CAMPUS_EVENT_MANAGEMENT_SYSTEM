@@ -95,5 +95,16 @@ if (!userCols.includes('avatar_path')) {
   db.exec('ALTER TABLE users ADD COLUMN avatar_path TEXT');
 }
 
+// Migration: student ID number (students only) and last name (used to sort lists alphabetically).
+if (!userCols.includes('student_id')) {
+  db.exec('ALTER TABLE users ADD COLUMN student_id TEXT');
+}
+if (!userCols.includes('last_name')) {
+  db.exec('ALTER TABLE users ADD COLUMN last_name TEXT');
+}
+// One student ID per account (NULL is allowed for non-students and older accounts).
+db.exec("UPDATE users SET last_name = 'Dela Cruz' WHERE email = 'student@campus.test' AND last_name IS NULL");
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_student_id ON users(student_id) WHERE student_id IS NOT NULL');
+
 db.pragma(`user_version = ${SCHEMA_VERSION}`);
 module.exports = db;

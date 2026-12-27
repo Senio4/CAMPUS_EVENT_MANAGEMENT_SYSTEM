@@ -1,0 +1,12 @@
+TC-22 Logout cannot be triggered by a link
+Run: 2026-12-27T11:55:35.473Z
+
+student: GET /login -> 200
+student: POST /login -> 302 Location: /
+student: GET / -> 200
+student: GET /profile -> 200
+student: GET /logout -> 302 Location: /
+student: GET /my-registrations -> 302 Location: /login
+
+Actual: my-registrations: 302
+Result: Fail

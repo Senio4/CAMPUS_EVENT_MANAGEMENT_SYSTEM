@@ -1,0 +1,18 @@
+TC-03 Capacity limits
+Run: 2026-12-27T11:55:30.819Z
+
+organizer: GET /login -> 200
+organizer: POST /login -> 302 Location: /organizer/events
+organizer: GET /organizer/events -> 200
+organizer: GET /profile -> 200
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 200
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 302 Location: /organizer/events/6
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 302 Location: /organizer/events/7
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 200
+
+Actual: saved for 0/1/5000/5001: false/true/true/false
+Result: Pass

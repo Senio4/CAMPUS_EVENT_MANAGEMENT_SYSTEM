@@ -60,14 +60,15 @@
             <table class="att-table <%= showActions ? 'has-actions' : '' %>">
               <thead>
                 <tr>
-                  <th>Name</th><th>Email</th><th>Status</th><th>Date &amp; time present</th>
+                  <th>Name</th><th>Student ID</th><th>Email</th><th>Status</th><th>Date &amp; time present</th>
                   <% if (showActions) { %><th></th><% } %>
                 </tr>
               </thead>
               <tbody>
                 <% g.rows.forEach(p => { %>
                   <tr>
-                    <td><div class="att-person"><%- include('avatar', { avatarPath: p.avatar_path, name: p.name, size: 'sm' }) %><strong><%= p.name %></strong></div></td>
+                    <td><div class="att-person"><%- include('avatar', { avatarPath: p.avatar_path, name: p.name, size: 'sm' }) %><strong><%= p.display_name || p.name %></strong></div></td>
+                    <td class="nowrap"><%= p.student_id || '—' %></td>
                     <td><%= p.email %></td>
                     <td>
                       <% if (p.present) { %><span class="pill open">present</span>

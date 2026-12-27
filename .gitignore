@@ -5,4 +5,8 @@ data/
 .DS_Store
 public/uploads/*
 !public/uploads/.gitkeep
+test/automated-suite
 .env.test
+cookies.txt
+data/
+main

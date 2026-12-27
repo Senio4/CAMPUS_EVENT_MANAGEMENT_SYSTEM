@@ -1,12 +1,17 @@
 const db = require('../config/db');
+const { displayName, compareByName } = require('../utils/helpers');
 
 function findByEmail(email) {
   return db.prepare('SELECT * FROM users WHERE email = ?').get(email);
 }
 
+function findByStudentId(studentId) {
+  return db.prepare('SELECT * FROM users WHERE student_id = ?').get(studentId);
+}
+
 function findById(id) {
   return db.prepare(`
-    SELECT id, name, email, role, college, program, department, year_level, section,
+    SELECT id, name, last_name, student_id, email, role, college, program, department, year_level, section,
            organizer_position, organizer_office, avatar_path
     FROM users WHERE id = ?
   `).get(id);
@@ -14,7 +19,7 @@ function findById(id) {
 
 function findDetailById(id) {
   return db.prepare(`
-    SELECT id, name, email, role, college, program, department, year_level, section,
+    SELECT id, name, last_name, student_id, email, role, college, program, department, year_level, section,
            organizer_position, organizer_office, avatar_path, created_at
     FROM users WHERE id = ?
   `).get(id);
@@ -25,18 +30,18 @@ function setAvatar(id, avatarPath) {
 }
 
 function create({
-  name, email, password_hash, role,
+  name, last_name, student_id, email, password_hash, role,
   college, program, department, year_level, section,
   organizer_position, organizer_office,
 }) {
   const info = db.prepare(`
     INSERT INTO users (
-      name, email, password_hash, role,
+      name, last_name, student_id, email, password_hash, role,
       college, program, department, year_level, section,
       organizer_position, organizer_office
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
-    name, email, password_hash, role,
+    name, last_name || null, student_id || null, email, password_hash, role,
     college || null, program || null, department || null,
     year_level || null, section || null,
     organizer_position || null, organizer_office || null
@@ -46,10 +51,12 @@ function create({
 
 function listStudentsGrouped() {
   const rows = db.prepare(`
-    SELECT id, name, email, college, program, department, year_level, section, avatar_path
+    SELECT id, name, last_name, student_id, email, college, program, department, year_level, section, avatar_path
     FROM users WHERE role = 'student'
-    ORDER BY department, program, year_level, section, name
-  `).all();
+  `).all().map(r => ({ ...r, display_name: displayName(r) }));
+  const cmp = (x, y) => String(x || '').localeCompare(String(y || ''));
+  rows.sort((a, b) => cmp(a.department, b.department) || cmp(a.program, b.program) ||
+    cmp(a.year_level, b.year_level) || cmp(a.section, b.section) || compareByName(a, b));
 
   const groups = {};
   for (const r of rows) {
@@ -67,11 +74,12 @@ function listStudentsGrouped() {
 }
 
 function listAll() {
-  return db.prepare(`
-    SELECT id, name, email, role, college, program, department, year_level, section,
+  const rows = db.prepare(`
+    SELECT id, name, last_name, student_id, email, role, college, program, department, year_level, section,
            organizer_position, organizer_office, avatar_path, created_at
-    FROM users ORDER BY role, name
-  `).all();
+    FROM users
+  `).all().map(r => ({ ...r, display_name: displayName(r) }));
+  return rows.sort((a, b) => String(a.role).localeCompare(String(b.role)) || compareByName(a, b));
 }
 
 function updateRole(id, role) {
@@ -104,30 +112,45 @@ function programShortToLong(shortCode) {
   return null;
 }
 
-function listStudentsByInstructor(instructor) {
-  if (!instructor || instructor.role !== 'instructor') return [];
-  const codes = parseSectionCodes(instructor.section);
-  if (!codes.length) return [];
-
-  const conditions = [];
+// Builds the SQL that matches students to the sections an instructor handles.
+//   "BSIT-A"   -> program BSIT, section A, any year level
+//   "BSIT-2A"  -> program BSIT, section A, 2nd year only (old "2A" style sections still match too)
+// cols = the SQL expressions for the program, section and year level columns.
+function sectionConditions(instructor, cols) {
+  const parts = [];
   const params = [];
-
-  for (const code of codes) {
+  if (!instructor || instructor.role !== 'instructor') return { parts, params };
+  for (const code of parseSectionCodes(instructor.section)) {
     const longProgram = programShortToLong(code.program);
     if (!longProgram) continue;
-    conditions.push('(program = ? AND section = ?)');
-    params.push(longProgram, code.section);
+    const m = /^(\d)([A-Z]+)$/.exec(code.section);
+    if (m) {
+      parts.push(`(${cols.program} = ? AND (${cols.section} = ? OR (${cols.section} = ? AND ${cols.year} LIKE ?)))`);
+      params.push(longProgram, code.section, m[2], m[1] + '%');
+    } else {
+      parts.push(`(${cols.program} = ? AND ${cols.section} = ?)`);
+      params.push(longProgram, code.section);
+    }
   }
+  return { parts, params };
+}
 
+function listStudentsByInstructor(instructor) {
+  if (!instructor || instructor.role !== 'instructor') return [];
+  const { parts: conditions, params } = sectionConditions(instructor, {
+    program: 'program', section: 'UPPER(TRIM(section))', year: 'year_level',
+  });
   if (!conditions.length) return [];
 
-  return db.prepare(`
-    SELECT id, name, email, college, program, department, year_level, section, avatar_path
+  const rows = db.prepare(`
+    SELECT id, name, last_name, student_id, email, college, program, department, year_level, section, avatar_path
     FROM users
     WHERE role = 'student'
       AND (${conditions.join(' OR ')})
-    ORDER BY program, section, name
-  `).all(...params);
+  `).all(...params).map(r => ({ ...r, display_name: displayName(r) }));
+  const cmp = (x, y) => String(x || '').localeCompare(String(y || ''));
+  return rows.sort((a, b) => cmp(a.program, b.program) || cmp(a.year_level, b.year_level) ||
+    cmp(a.section, b.section) || compareByName(a, b));
 }
 
 function findInstructors() {
@@ -138,6 +161,6 @@ function findInstructors() {
 }
 
 module.exports = {
-  findByEmail, findById, findDetailById, setAvatar, create, listStudentsGrouped, listAll, updateRole,
-  parseSectionCodes, programShortToLong, listStudentsByInstructor, findInstructors,
+  findByEmail, findByStudentId, findById, findDetailById, setAvatar, create, listStudentsGrouped, listAll, updateRole,
+  parseSectionCodes, programShortToLong, sectionConditions, listStudentsByInstructor, findInstructors,
 };
