@@ -88,7 +88,7 @@ function registrationGate(req, event) {
     return { ok: false, type: 'warning', msg: 'You are already registered for this event.', to: '/my-registrations' };
   }
   const live = eventStatus(event);
-  if (live === 'completed' || live === 'cancelled') {
+  if (live === 'draft' || live === 'completed' || live === 'cancelled') {
     return { ok: false, type: 'error', msg: 'Registration is closed for this event.', to: back };
   }
   if (live === 'full') {
