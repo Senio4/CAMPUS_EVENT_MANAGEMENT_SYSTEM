@@ -44,6 +44,13 @@
     var out = document.getElementById('scanResult');
     var csrf = document.querySelector('input[name="_csrf"]').value;
 
+    function show(type, text) {
+      var box = document.createElement('div');
+      box.className = 'alert ' + type;
+      box.textContent = text;
+      out.replaceChildren(box);
+    }
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var token = input.value.trim();
@@ -58,11 +65,11 @@
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (data.ok) {
-          out.innerHTML = '<div class="alert success">✅ ' + data.message + '</div>';
+          show('success', '✅ ' + data.message);
           input.value = '';
           setTimeout(function () { location.reload(); }, 800);
         } else {
-          out.innerHTML = '<div class="alert error">❌ ' + data.error + '</div>';
+          show('error', '❌ ' + data.error);
         }
       })
       .catch(function () {
