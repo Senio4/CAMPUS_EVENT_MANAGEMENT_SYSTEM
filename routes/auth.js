@@ -80,8 +80,8 @@ router.post('/register', (req, res) => {
   if (!isStrongPassword(password)) errors.push('Password must be at least 8 characters and include a letter and a number.');
   if (password !== confirm)        errors.push('Passwords do not match.');
   if (User.findByEmail(email))     errors.push('That email is already registered.');
-  if (!['student', 'organizer', 'instructor'].includes(role))
-                                   errors.push('Please select a valid role.');
+  if (role !== 'student')
+                                   errors.push('Only student accounts can be created here. Ask an admin for other roles.');
 
   if (role === 'student') {
     if (!isStudentId(student_id)) errors.push('Please enter a valid student ID number (4-20 letters, numbers or hyphens).');
