@@ -54,6 +54,14 @@ app.use((req, res, next) => {
   res.locals.flash = req.session.flash || null;
   delete req.session.flash;
 
+  const render = res.render.bind(res);
+  res.render = (...args) => {
+    if (req.session && req.session.flash) {
+      res.locals.flash = req.session.flash;
+      delete req.session.flash;
+    }
+    return render(...args);
+  };
   res.locals.title = 'Campus Events';
   res.locals.user = null;
   res.locals.theme = req.cookies?.theme === 'dark' ? 'dark' : 'light';
