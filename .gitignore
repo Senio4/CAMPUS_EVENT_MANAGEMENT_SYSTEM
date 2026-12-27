@@ -5,3 +5,4 @@ data/
 .DS_Store
 public/uploads/*
 !public/uploads/.gitkeep
+.env.test
