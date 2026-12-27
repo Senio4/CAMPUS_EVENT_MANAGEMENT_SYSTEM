@@ -1,0 +1,12 @@
+TC-26 Register for an event with the keyboard only
+Run: 2026-12-27T13:03:50.431Z
+
+organizer: GET /login -> 200
+organizer: POST /login -> 302 Location: /organizer/events
+organizer: GET /organizer/events -> 200
+organizer: GET /profile -> 200
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 302 Location: /organizer/events/21
+
+Actual: focus order: name >  >  > year_level > section > Confirm registration; no visible focus: none; registered: true
+Result: Pass

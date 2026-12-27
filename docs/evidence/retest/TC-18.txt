@@ -1,0 +1,13 @@
+TC-18 HTML file disguised as a banner image
+Run: 2026-12-27T13:03:43.612Z
+
+organizer: GET /login -> 200
+organizer: POST /login -> 302 Location: /organizer/events
+organizer: GET /organizer/events -> 200
+organizer: GET /profile -> 200
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 302 Location: /organizer/events/18
+visitor: GET /uploads/bc6be4848dc26d4d617f1d70f98e8867.png -> 200
+
+Actual: Saved as .png and served with status 200
+Result: Pass

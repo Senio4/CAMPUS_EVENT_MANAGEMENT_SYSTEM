@@ -1,0 +1,11 @@
+TC-24 Admin sees students grouped
+Run: 2026-12-27T13:03:44.670Z
+
+admin: GET /login -> 200
+admin: POST /login -> 302 Location: /admin
+admin: GET /admin -> 200
+admin: GET /profile -> 200
+admin: GET /admin/users -> 200
+
+Actual: All four levels shown
+Result: Pass

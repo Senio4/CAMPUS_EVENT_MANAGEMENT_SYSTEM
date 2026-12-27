@@ -1,0 +1,12 @@
+TC-01 Organizer creates a valid event
+Run: 2026-12-27T13:03:37.007Z
+
+organizer: GET /login -> 200
+organizer: POST /login -> 302 Location: /organizer/events
+organizer: GET /organizer/events -> 200
+organizer: GET /profile -> 200
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 302 Location: /organizer/events/4
+
+Actual: 302; row added: true
+Result: Pass

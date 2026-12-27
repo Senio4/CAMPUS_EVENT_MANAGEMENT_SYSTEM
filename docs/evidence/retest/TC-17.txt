@@ -1,0 +1,11 @@
+TC-17 Instructor cannot open a student outside their sections
+Run: 2026-12-27T13:03:43.489Z
+
+instructor: GET /login -> 200
+instructor: POST /login -> 302 Location: /instructor
+instructor: GET /instructor -> 200
+instructor: GET /profile -> 200
+instructor: GET /instructor/students/10 -> 404
+
+Actual: 404
+Result: Pass

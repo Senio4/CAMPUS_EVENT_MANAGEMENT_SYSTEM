@@ -1,0 +1,8 @@
+TC-21 Public sign-up cannot create an organizer
+Run: 2026-12-27T13:03:43.863Z
+
+visitor: GET /register -> 200
+visitor: POST /register -> 200
+
+Actual: role stored: no account
+Result: Pass

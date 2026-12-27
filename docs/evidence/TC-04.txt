@@ -1,0 +1,12 @@
+TC-04 End time before start keeps typed values
+Run: 2026-12-27T11:55:30.930Z
+
+organizer: GET /login -> 200
+organizer: POST /login -> 302 Location: /organizer/events
+organizer: GET /organizer/events -> 200
+organizer: GET /profile -> 200
+organizer: GET /organizer/events/new -> 200
+organizer: POST /organizer/events -> 200
+
+Actual: saved: false; title kept: true
+Result: Fail
