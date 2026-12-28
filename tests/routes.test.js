@@ -106,3 +106,22 @@ describe('Public pages', () => {
     expect(res.text).not.toContain('data-pass');
   });
 });
+
+describe('bad input is refused with a message, not a server error', () => {
+  const base = {
+    title: 'Input check', description: 'Invented description for a test.', venue_key: 'gym',
+    starts_at: '2027-01-05T09:00', ends_at: '2027-01-05T11:00', capacity: '10', audience: 'all',
+  };
+
+  it.each([
+    ['a title that is too long', { title: 'x'.repeat(300) }, 'Title is too long'],
+    ['text instead of dates', { starts_at: 'abc', ends_at: 'abc' }, 'Enter a real date and time.'],
+    ['an unknown status', { status: 'zzz' }, 'Invalid status.'],
+  ])('rejects %s', async (_label, change, message) => {
+    const organizer = await loginAs('organizer@campus.test', 'Organizer123!', 'organizer');
+    const _csrf = await csrfFrom(organizer, '/organizer/events/new');
+    const res = await organizer.post('/organizer/events').type('form').send({ _csrf, ...base, ...change });
+    expect(res.status).toBe(200);
+    expect(res.text).toContain(message);
+  });
+});

@@ -38,6 +38,14 @@ const upload = multer({
   },
 });
 
+function uploadBanner(req, res, next) {
+  upload.single('banner')(req, res, (err) => {
+    if (!err) return next();
+    req.flash('error', err.code === 'LIMIT_FILE_SIZE' ? 'Image is too large. Maximum size is 5 MB.' : 'Only JPG, PNG, WEBP, or GIF images are allowed.');
+    return res.redirect(req.originalUrl === '/organizer/events' ? '/organizer/events/new' : req.originalUrl);
+  });
+}
+
 function checkCsrf(req, res) {
   if (req.body._csrf !== req.session.csrf) {
     res.status(403).render('error', {
@@ -75,7 +83,7 @@ router.get('/events/new', async (req, res) => {
   });
 });
 
-router.post('/events', upload.single('banner'), async (req, res) => {
+router.post('/events', uploadBanner, async (req, res) => {
   if (!checkCsrf(req, res)) return;
 
   const data = readEventForm(req.body);
@@ -106,7 +114,7 @@ router.get('/events/:id', async (req, res) => {
   res.render('organizer/event-form', { title: 'Edit Event', mode: 'edit', venues: VENUES, event });
 });
 
-router.post('/events/:id', upload.single('banner'), async (req, res) => {
+router.post('/events/:id', uploadBanner, async (req, res) => {
   if (!checkCsrf(req, res)) return;
 
   const id = Number(req.params.id);
@@ -249,12 +257,26 @@ function readEventForm(body) {
   };
 }
 
+// Accepts 'YYYY-MM-DD HH:MM' only when that date exists (rejects "abc" and 31 February).
+function isDateTime(v) {
+  const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})(?::00)?$/.exec(v);
+  if (!m) return false;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number);
+  const t = new Date(Date.UTC(y, mo - 1, d, h, mi));
+  return y >= 2000 && t.getUTCMonth() === mo - 1 && t.getUTCDate() === d && h < 24 && mi < 60;
+}
+
 function validateEvent(d) {
   const errors = [];
   if (d.title.length < 3) errors.push('Title is too short.');
   if (d.description.length < 10) errors.push('Description is too short.');
   if (!VENUES.find(v => v.key === d.venue_key)) errors.push('Invalid venue.');
+  if (d.title.length > 200) errors.push('Title is too long (200 characters at most).');
+  if (d.description.length > 5000) errors.push('Description is too long (5000 characters at most).');
+  if (d.venue_detail.length > 200) errors.push('Venue detail is too long (200 characters at most).');
+  if (!['draft', 'open', 'full', 'ongoing', 'completed', 'cancelled'].includes(d.status)) errors.push('Invalid status.');
   if (!d.starts_at || !d.ends_at) errors.push('Start and end times are required.');
+  else if (!isDateTime(d.starts_at) || !isDateTime(d.ends_at)) errors.push('Enter a real date and time.');
   if (new Date(d.ends_at) <= new Date(d.starts_at)) errors.push('End time must be after start time.');
   if (d.capacity < 1 || d.capacity > 5000) errors.push('Capacity must be between 1 and 5000.');
   if (d.audience === 'specific' && !d.eligible_colleges) errors.push('Select at least one department/college that can join, or choose "All students".');

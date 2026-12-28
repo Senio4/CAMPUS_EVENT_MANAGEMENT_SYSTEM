@@ -76,7 +76,8 @@ router.post('/register', async (req, res) => {
   const errors = [];
   if (!first_name || first_name.length > 60) errors.push('Please enter your first name.');
   if (!last_name  || last_name.length  > 60) errors.push('Please enter your last name.');
-  if (!isEmail(email))             errors.push('Please enter a valid email address.');
+  if (!isEmail(email) || email.length > 190) errors.push('Please enter a valid email address.');
+  if ([college, program, year_level].some(v => v.length > 160)) errors.push('One of the selections is too long.');
   if (!isStrongPassword(password)) errors.push('Password must be at least 8 characters and include a letter and a number.');
   if (password !== confirm)        errors.push('Passwords do not match.');
   if (await User.findByEmail(email))     errors.push('That email is already registered.');
