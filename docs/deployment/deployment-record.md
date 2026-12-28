@@ -45,5 +45,4 @@
 | Target | Render / CAMPUS_EVENT_MANAGEMENT_SYSTEM |
 | Changes | DEF-013 registration form; DEF-014 demo passwords removed; documents |
 | Schema | None |
-| Smoke | /health ___ · login ___ · main task ___ · privileged action ___ · logout redirect ___ |
-| Rollback | Render → **Deploys** → **Rollback** beside deployment 2 (this brings back DEF-013 and DEF-014) |
+| Smoke | /health 200 · login OK · main task OK · privileged action OK · logout redirect OK || Rollback | Render → **Deploys** → **Rollback** beside deployment 2 (this brings back DEF-013 and DEF-014) |
