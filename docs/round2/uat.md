@@ -57,10 +57,10 @@ Three first-time users each tried one task on their own, on December 28, 2026. N
 
 | ID | Problem | Severity | Priority | Suggested fix |
 |---|---|---|---|---|
-| DEF-031 | The role buttons on the login page are easy to miss. | Minor | P3 | Add a hint: "Choose your role first." |
-| DEF-032 | The sign-up confirmation doesn't say where to find the QR code. | Minor | P2 | Name My Registrations in the message. |
-| DEF-033 | Organizers aren't told that draft events are hidden from students. | Major | P1 | Add a note under Status: "Students can't see draft events. Choose open to publish." |
-| DEF-034 | Instructors can't easily find the attendance download on a phone. | Major | P1 | Put the attendance button where it shows without sideways scrolling. |
+| DEF-016 | The role buttons on the login page are easy to miss. | Minor | P3 | Add a hint: "Choose your role first." |
+| DEF-017 | The sign-up confirmation doesn't say where to find the QR code. | Minor | P2 | Name My Registrations in the message. |
+| DEF-018 | Organizers aren't told that draft events are hidden from students. | Minor | P2 | Add a note under Status: "Students can't see draft events. Choose open to publish." |
+| DEF-019 | Instructors can't easily find the attendance download on a phone. | Major | P1 | Put the attendance button where it shows without sideways scrolling. |
 
 ## Summary
 
