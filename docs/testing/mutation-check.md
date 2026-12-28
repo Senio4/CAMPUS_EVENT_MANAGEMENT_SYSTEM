@@ -1,5 +1,3 @@
-New-Item -ItemType Directory -Force -Path "docs/testing" | Out-Null
-@'
 # Mutation Check Report
 
 | # | File / Where | Deliberate Break | Failing Test Caught | Status |
@@ -12,4 +10,3 @@ New-Item -ItemType Directory -Force -Path "docs/testing" | Out-Null
 - **M1:** ![M1 failure](m1.png)
 - **M2:** ![M2 failure](m2.png)
 - **M3:** ![M3 failure](m3.png)
-'@ | Set-Content -Path "docs/testing/mutation-check.md" -Encoding UTF8

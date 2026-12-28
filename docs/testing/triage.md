@@ -1,4 +1,4 @@
-# Triage exercise (draft for the group to review)
+# Triage exercise
 
 | Order | ID | Defect | Severity | Priority | Hours | Running total | Decision |
 |---|---|---|---|---|---|---|---|
