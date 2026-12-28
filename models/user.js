@@ -1,59 +1,59 @@
 const db = require('../config/db');
 const { displayName, compareByName } = require('../utils/helpers');
 
-function findByEmail(email) {
-  return db.prepare('SELECT * FROM users WHERE email = ?').get(email);
+async function findByEmail(email) {
+  return db.get('SELECT * FROM users WHERE email = ?', [email]);
 }
 
-function findByStudentId(studentId) {
-  return db.prepare('SELECT * FROM users WHERE student_id = ?').get(studentId);
+async function findByStudentId(studentId) {
+  return db.get('SELECT * FROM users WHERE student_id = ?', [studentId]);
 }
 
-function findById(id) {
-  return db.prepare(`
+async function findById(id) {
+  return db.get(`
     SELECT id, name, last_name, student_id, email, role, college, program, department, year_level, section,
            organizer_position, organizer_office, avatar_path
     FROM users WHERE id = ?
-  `).get(id);
+  `, [id]);
 }
 
-function findDetailById(id) {
-  return db.prepare(`
+async function findDetailById(id) {
+  return db.get(`
     SELECT id, name, last_name, student_id, email, role, college, program, department, year_level, section,
            organizer_position, organizer_office, avatar_path, created_at
     FROM users WHERE id = ?
-  `).get(id);
+  `, [id]);
 }
 
-function setAvatar(id, avatarPath) {
-  return db.prepare('UPDATE users SET avatar_path = ? WHERE id = ?').run(avatarPath || null, id);
+async function setAvatar(id, avatarPath) {
+  return db.run('UPDATE users SET avatar_path = ? WHERE id = ?', [avatarPath || null, id]);
 }
 
-function create({
+async function create({
   name, last_name, student_id, email, password_hash, role,
   college, program, department, year_level, section,
   organizer_position, organizer_office,
 }) {
-  const info = db.prepare(`
+  const info = await db.run(`
     INSERT INTO users (
       name, last_name, student_id, email, password_hash, role,
       college, program, department, year_level, section,
       organizer_position, organizer_office
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
+  `, [
     name, last_name || null, student_id || null, email, password_hash, role,
     college || null, program || null, department || null,
     year_level || null, section || null,
-    organizer_position || null, organizer_office || null
-  );
-  return info.lastInsertRowid;
+    organizer_position || null, organizer_office || null,
+  ]);
+  return info.insertId;
 }
 
-function listStudentsGrouped() {
-  const rows = db.prepare(`
+async function listStudentsGrouped() {
+  const rows = (await db.all(`
     SELECT id, name, last_name, student_id, email, college, program, department, year_level, section, avatar_path
     FROM users WHERE role = 'student'
-  `).all().map(r => ({ ...r, display_name: displayName(r) }));
+  `)).map(r => ({ ...r, display_name: displayName(r) }));
   const cmp = (x, y) => String(x || '').localeCompare(String(y || ''));
   rows.sort((a, b) => cmp(a.department, b.department) || cmp(a.program, b.program) ||
     cmp(a.year_level, b.year_level) || cmp(a.section, b.section) || compareByName(a, b));
@@ -73,17 +73,16 @@ function listStudentsGrouped() {
   return groups;
 }
 
-function listAll() {
-  const rows = db.prepare(`
+async function listAll() {
+  const rows = (await db.all(`
     SELECT id, name, last_name, student_id, email, role, college, program, department, year_level, section,
            organizer_position, organizer_office, avatar_path, created_at
     FROM users
-  `).all().map(r => ({ ...r, display_name: displayName(r) }));
+  `)).map(r => ({ ...r, display_name: displayName(r) }));
   return rows.sort((a, b) => String(a.role).localeCompare(String(b.role)) || compareByName(a, b));
 }
-
-function updateRole(id, role) {
-  return db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, id);
+async function updateRole(id, role) {
+  return db.run('UPDATE users SET role = ? WHERE id = ?', [role, id]);
 }
 
 function parseSectionCodes(str) {
@@ -112,10 +111,7 @@ function programShortToLong(shortCode) {
   return null;
 }
 
-// Builds the SQL that matches students to the sections an instructor handles.
-//   "BSIT-A"   -> program BSIT, section A, any year level
-//   "BSIT-2A"  -> program BSIT, section A, 2nd year only (old "2A" style sections still match too)
-// cols = the SQL expressions for the program, section and year level columns.
+
 function sectionConditions(instructor, cols) {
   const parts = [];
   const params = [];
@@ -135,29 +131,29 @@ function sectionConditions(instructor, cols) {
   return { parts, params };
 }
 
-function listStudentsByInstructor(instructor) {
+async function listStudentsByInstructor(instructor) {
   if (!instructor || instructor.role !== 'instructor') return [];
   const { parts: conditions, params } = sectionConditions(instructor, {
     program: 'program', section: 'UPPER(TRIM(section))', year: 'year_level',
   });
   if (!conditions.length) return [];
 
-  const rows = db.prepare(`
+  const rows = (await db.all(`
     SELECT id, name, last_name, student_id, email, college, program, department, year_level, section, avatar_path
     FROM users
     WHERE role = 'student'
       AND (${conditions.join(' OR ')})
-  `).all(...params).map(r => ({ ...r, display_name: displayName(r) }));
+  `, params)).map(r => ({ ...r, display_name: displayName(r) }));
   const cmp = (x, y) => String(x || '').localeCompare(String(y || ''));
   return rows.sort((a, b) => cmp(a.program, b.program) || cmp(a.year_level, b.year_level) ||
     cmp(a.section, b.section) || compareByName(a, b));
 }
 
-function findInstructors() {
-  return db.prepare(`
+async function findInstructors() {
+  return db.all(`
     SELECT id, name, email, college, program, department, section
     FROM users WHERE role = 'instructor' ORDER BY name
-  `).all();
+  `);
 }
 
 module.exports = {

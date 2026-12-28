@@ -1,25 +1,29 @@
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
+require('dotenv').config();
 const db = require('./db');
 
-function seed() {
-  const row = db.prepare('SELECT COUNT(*) AS c FROM users').get();
+async function seed() {
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Refusing to seed demo accounts in production.');
+  }
+  const row = await db.get('SELECT COUNT(*) AS c FROM users');
   if (row.c > 0) return;
 
   console.log('Seeding demo data...');
 
-  const insertUser = db.prepare(`
+  const insertUserSql = `
     INSERT INTO users (
       name, last_name, student_id, email, password_hash, role,
       college, program, department, year_level, section,
       organizer_position, organizer_office
     )
     VALUES (
-      @name, @last_name, @student_id, @email, @password_hash, @role,
-      @college, @program, @department, @year_level, @section,
-      @organizer_position, @organizer_office
+      :name, :last_name, :student_id, :email, :password_hash, :role,
+      :college, :program, :department, :year_level, :section,
+      :organizer_position, :organizer_office
     )
-  `);
+  `;
 
   const users = [
     { name: 'System Admin', email: 'admin@campus.test', pw: 'Admin123!',
@@ -115,7 +119,7 @@ function seed() {
   let studentNo = 0;
   for (const u of users) {
     const hash = bcrypt.hashSync(u.pw, 10);
-    const info = insertUser.run({
+    const info = await db.run(insertUserSql, {
       name: u.name,
       last_name: special[u.name] || u.name.split(' ').pop(),
       student_id: u.role === 'student' ? '2024-' + String(++studentNo).padStart(5, '0') : null,
@@ -124,13 +128,13 @@ function seed() {
       department: u.department, year_level: u.year_level, section: u.section,
       organizer_position: u.organizer_position, organizer_office: u.organizer_office,
     });
-    ids[u.email] = info.lastInsertRowid;
+    ids[u.email] = info.insertId;
   }
 
-  const insertEvent = db.prepare(`
+  const insertEventSql = `
     INSERT INTO events (title, description, banner_path, venue_key, venue_detail, starts_at, ends_at, capacity, status, organizer_id)
-    VALUES (@title, @description, @banner_path, @venue_key, @venue_detail, @starts_at, @ends_at, @capacity, @status, @organizer_id)
-  `);
+    VALUES (:title, :description, :banner_path, :venue_key, :venue_detail, :starts_at, :ends_at, :capacity, :status, :organizer_id)
+  `;
 
   const now = Date.now();
   const iso = (ms) => new Date(ms).toISOString().slice(0, 16).replace('T', ' ');
@@ -152,14 +156,14 @@ function seed() {
 
   const eventIds = [];
   for (const e of events) {
-    const info = insertEvent.run(e);
-    eventIds.push(info.lastInsertRowid);
+    const info = await db.run(insertEventSql, e);
+    eventIds.push(info.insertId);
   }
 
-  const insertReg = db.prepare(`
-    INSERT OR IGNORE INTO registrations (event_id, user_id, qr_token, present, present_at)
+  const insertRegSql = `
+    INSERT IGNORE INTO registrations (event_id, user_id, qr_token, present, present_at)
     VALUES (?, ?, ?, ?, ?)
-  `);
+  `;
 
   const nowIso = new Date().toISOString().slice(0, 19).replace('T', ' ');
 
@@ -180,13 +184,13 @@ function seed() {
   ];
 
   for (const r of registrations) {
-    insertReg.run(
+    await db.run(insertRegSql, [
       eventIds[r.eventIdx],
       ids[r.email],
       crypto.randomBytes(16).toString('hex'),
       r.present,
       r.present ? nowIso : null
-    );
+    ]);
   }
 
   console.log('Seed complete. Demo logins:');
@@ -199,3 +203,12 @@ function seed() {
 }
 
 module.exports = seed;
+
+// Run directly with: npm run seed
+if (require.main === module) {
+  require('dotenv').config();
+  const conn = require('./db');
+  seed()
+    .catch((e) => { console.error(e.message); process.exitCode = 1; })
+    .finally(() => conn.pool.end());
+}

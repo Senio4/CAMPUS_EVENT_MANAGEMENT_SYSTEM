@@ -10,12 +10,15 @@ async function csrfFrom(agent, path) {
   return match[1];
 }
 
-async function loginAs(email, password) {
+async function loginAs(email, password, role = email.split('@')[0]) {
   const agent = request.agent(app);
   const _csrf = await csrfFrom(agent, '/login');
-  const res = await agent.post('/login').type('form').send({ _csrf, email, password });
+  const res = await agent.post('/login').type('form').send({ _csrf, email, password, role });
   if (![302, 303].includes(res.status)) {
     throw new Error(`Login failed for ${email} (status ${res.status})`);
+  }
+  if (res.headers.location === '/login') {
+    throw new Error(`Login rejected for ${email} as ${role}`);
   }
   return agent;
 }

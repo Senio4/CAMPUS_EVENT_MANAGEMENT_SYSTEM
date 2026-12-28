@@ -5,24 +5,30 @@
   "main": "app.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch app.js",
+    "dev": "node --watch server.js",
     "test": "vitest run",
+    "seed": "node config/seed.js",
     "test:watch": "vitest"
   },
   "license": "MIT",
   "dependencies": {
     "bcryptjs": "^2.4.3",
-    "better-sqlite3": "^11.10.0",
     "cookie-parser": "^1.4.7",
     "dotenv": "^16.4.5",
     "ejs": "^3.1.10",
     "express": "^4.19.2",
+    "express-async-errors": "^3.1.1",
+    "express-mysql-session": "^3.0.3",
     "express-session": "^1.18.0",
     "multer": "^1.4.5-lts.1",
+    "mysql2": "^3.27.0",
     "qrcode": "^1.5.4"
   },
+  "overrides": {
+    "mysql2": "$mysql2"
+  },
   "engines": {
-    "node": "22.23.3"
+    "node": "22.x"
   },
   "devDependencies": {
     "supertest": "^7.3.2",

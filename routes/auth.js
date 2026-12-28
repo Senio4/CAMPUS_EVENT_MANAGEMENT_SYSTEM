@@ -7,12 +7,12 @@ const User = require('../models/user');
 const { COLLEGES } = require('../config/constants');
 const { trimString, isEmail, isStrongPassword, isStudentId } = require('../utils/helpers');
 
-router.get('/login', (req, res) => {
+router.get('/login', async (req, res) => {
   if (req.user) return res.redirect('/');
   res.render('login', { title: 'Login', email: '' });
 });
 
-router.post('/login', (req, res) => {
+router.post('/login', async (req, res) => {
   const email = trimString(req.body.email).toLowerCase();
   const password = req.body.password || '';
   const chosenRole = trimString(req.body.role);
@@ -22,7 +22,7 @@ router.post('/login', (req, res) => {
     return res.redirect('/login');
   }
 
-  const user = User.findByEmail(email);
+  const user = await User.findByEmail(email);
   // The account must belong to the section (role) chosen on the form.
   // One generic message for every failure, so nobody can tell which part was wrong.
   const ok = user
@@ -49,12 +49,12 @@ router.post('/login', (req, res) => {
   });
 });
 
-router.get('/register', (req, res) => {
+router.get('/register', async (req, res) => {
   if (req.user) return res.redirect('/');
   res.render('register', { title: 'Register', form: { role: 'student' }, colleges: COLLEGES });
 });
 
-router.post('/register', (req, res) => {
+router.post('/register', async (req, res) => {
   const first_name         = trimString(req.body.first_name);
   const last_name          = trimString(req.body.last_name);
   const name               = [first_name, last_name].filter(Boolean).join(' ');
@@ -79,13 +79,13 @@ router.post('/register', (req, res) => {
   if (!isEmail(email))             errors.push('Please enter a valid email address.');
   if (!isStrongPassword(password)) errors.push('Password must be at least 8 characters and include a letter and a number.');
   if (password !== confirm)        errors.push('Passwords do not match.');
-  if (User.findByEmail(email))     errors.push('That email is already registered.');
+  if (await User.findByEmail(email))     errors.push('That email is already registered.');
   if (role !== 'student')
                                    errors.push('Only student accounts can be created here. Ask an admin for other roles.');
 
   if (role === 'student') {
     if (!isStudentId(student_id)) errors.push('Please enter a valid student ID number (4-20 letters, numbers or hyphens).');
-    else if (User.findByStudentId(student_id)) errors.push('That student ID is already registered.');
+    else if (await User.findByStudentId(student_id)) errors.push('That student ID is already registered.');
     if (!college)    errors.push('Please select a college.');
     if (!program)    errors.push('Please select a program.');
     if (!year_level) errors.push('Please enter your year level.');
@@ -112,7 +112,7 @@ router.post('/register', (req, res) => {
   }
 
   const hash = bcrypt.hashSync(password, 10);
-  const id = User.create({
+  const id = await User.create({
     name, last_name, email, password_hash: hash, role,
     student_id: role === 'student' ? student_id : null,
     college: college || null,
@@ -129,7 +129,7 @@ router.post('/register', (req, res) => {
   res.redirect('/login');
 });
 
-router.post('/logout', (req, res) => { req.session.destroy(() => res.redirect('/')); });
-router.get('/logout', (req, res) => { req.session.destroy(() => res.redirect('/')); });
+router.post('/logout', async (req, res) => { req.session.destroy(() => res.redirect('/')); });
+router.get('/logout', async (req, res) => { req.session.destroy(() => res.redirect('/')); });
 
 module.exports = router;

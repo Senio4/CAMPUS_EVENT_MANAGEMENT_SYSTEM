@@ -49,12 +49,14 @@ function removeAvatarFile(avatarPath) {
   }
 }
 
-router.get('/profile', requireLogin, (req, res) => {
-  res.render('profile', { title: 'My Profile', profile: User.findById(req.user.id) });
+router.get('/profile', requireLogin, async (req, res) => {
+  res.render('profile', { title: 'My Profile', profile: await User.findById(req.user.id) });
 });
 
-router.post('/profile/avatar', requireLogin, (req, res) => {
-  upload.single('avatar')(req, res, (err) => {
+router.post('/profile/avatar', requireLogin, (req, res, next) => {
+  upload.single('avatar')(req, res, async (err) => {
+    // multer callbacks are outside Express, so errors are forwarded by hand
+    try {
     const file = req.file;
     const fail = (msg) => {
       if (file) fs.unlink(file.path, () => {});
@@ -70,17 +72,18 @@ router.post('/profile/avatar', requireLogin, (req, res) => {
     if (!file) return fail('Please choose an image to upload.');
     if (!looksLikeImage(file.path)) return fail('That file is not a valid image.');
 
-    const old = User.findById(req.user.id).avatar_path;
-    User.setAvatar(req.user.id, '/uploads/avatars/' + file.filename);
+    const old = (await User.findById(req.user.id)).avatar_path;
+    await User.setAvatar(req.user.id, '/uploads/avatars/' + file.filename);
     removeAvatarFile(old);
     req.flash('success', 'Profile picture updated.');
     res.redirect('/profile');
+    } catch (e) { next(e); }
   });
 });
 
-router.post('/profile/avatar/remove', requireLogin, (req, res) => {
-  const old = User.findById(req.user.id).avatar_path;
-  User.setAvatar(req.user.id, null);
+router.post('/profile/avatar/remove', requireLogin, async (req, res) => {
+  const old = (await User.findById(req.user.id)).avatar_path;
+  await User.setAvatar(req.user.id, null);
   removeAvatarFile(old);
   req.flash('success', 'Profile picture removed.');
   res.redirect('/profile');

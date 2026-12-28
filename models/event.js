@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const User = require('./user');
 
 // What the student typed on the registration form wins; old registrations fall back to the profile.
 const REG_FIELDS = `
@@ -22,104 +23,123 @@ function baseSelect() {
   `;
 }
 
-function listPublic({ q = '', status = '' } = {}) {
+async function listPublic({ q = '', status = '' } = {}) {
   const where = [];
   const params = {};
   if (q) {
-    where.push('(e.title LIKE @q OR e.description LIKE @q OR e.venue_key LIKE @q)');
+    where.push('(e.title LIKE :q OR e.description LIKE :q OR e.venue_key LIKE :q)');
     params.q = `%${q}%`;
   }
   if (status) {
-    where.push('e.status = @status');
+    where.push('e.status = :status');
     params.status = status;
   }
   const sql = baseSelect()
     + (where.length ? ' WHERE ' + where.join(' AND ') : '')
-    + ' ORDER BY datetime(e.starts_at) ASC';
-  return db.prepare(sql).all(params);
+    + ' ORDER BY e.starts_at ASC';
+  return db.all(sql, params);
 }
 
-function findById(id) {
-  return db.prepare(baseSelect() + ' WHERE e.id = ?').get(id);
+async function findById(id) {
+  return db.get(baseSelect() + ' WHERE e.id = ?', [id]);
 }
 
-function listByOrganizer(organizerId) {
-  return db.prepare(baseSelect() + ' WHERE e.organizer_id = ? ORDER BY datetime(e.starts_at) DESC').all(organizerId);
+async function listByOrganizer(organizerId) {
+  return db.all(baseSelect() + ' WHERE e.organizer_id = ? ORDER BY e.starts_at DESC', [organizerId]);
 }
 
-function create(data) {
-  const info = db.prepare(`
+async function create(data) {
+  const info = await db.run(`
     INSERT INTO events (title, description, banner_path, venue_key, venue_detail, starts_at, ends_at, capacity, eligible_colleges, status, organizer_id)
-    VALUES (@title, @description, @banner_path, @venue_key, @venue_detail, @starts_at, @ends_at, @capacity, @eligible_colleges, @status, @organizer_id)
-  `).run({ ...data, banner_path: data.banner_path || null, eligible_colleges: data.eligible_colleges || null });
-  return info.lastInsertRowid;
+    VALUES (:title, :description, :banner_path, :venue_key, :venue_detail, :starts_at, :ends_at, :capacity, :eligible_colleges, :status, :organizer_id)
+  `, { ...data, banner_path: data.banner_path || null, eligible_colleges: data.eligible_colleges || null });
+  return info.insertId;
 }
 
-function update(id, data) {
-  return db.prepare(`
+async function update(id, data) {
+  return db.run(`
     UPDATE events SET
-      title = @title, description = @description, banner_path = @banner_path,
-      venue_key = @venue_key, venue_detail = @venue_detail,
-      starts_at = @starts_at, ends_at = @ends_at,
-      capacity = @capacity, eligible_colleges = @eligible_colleges, status = @status
-    WHERE id = @id
-  `).run({ id, ...data, banner_path: data.banner_path || null, eligible_colleges: data.eligible_colleges || null });
+      title = :title, description = :description, banner_path = :banner_path,
+      venue_key = :venue_key, venue_detail = :venue_detail,
+      starts_at = :starts_at, ends_at = :ends_at,
+      capacity = :capacity, eligible_colleges = :eligible_colleges, status = :status
+    WHERE id = :id
+  `, { id, ...data, banner_path: data.banner_path || null, eligible_colleges: data.eligible_colleges || null });
 }
 
-function setStatus(id, status) {
-  return db.prepare('UPDATE events SET status = ? WHERE id = ?').run(status, id);
+async function setStatus(id, status) {
+  return db.run('UPDATE events SET status = ? WHERE id = ?', [status, id]);
 }
 
-function remove(id) {
-  return db.prepare('DELETE FROM events WHERE id = ?').run(id);
+async function remove(id) {
+  return db.run('DELETE FROM events WHERE id = ?', [id]);
 }
 
-function participants(eventId) {
-  return db.prepare(`
+async function participants(eventId) {
+  return db.all(`
     SELECT r.id AS reg_id, r.qr_token, r.present, r.present_at, r.created_at AS registered_at,
            u.id AS user_id, ${REG_FIELDS}
     FROM registrations r
     JOIN users u ON u.id = r.user_id
     WHERE r.event_id = ?
     ORDER BY department, program, year_level, section, name
-  `).all(eventId);
+  `, [eventId]);
 }
 
-function register(eventId, userId, qrToken, info = {}) {
-  const res = db.prepare(`
-    INSERT INTO registrations (event_id, user_id, qr_token, reg_name, reg_department, reg_program, reg_year_level, reg_section)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-  `).run(
-    eventId, userId, qrToken,
-    info.name || null, info.department || null, info.program || null,
-    info.year_level || null, info.section || null
-  );
-  return res.lastInsertRowid;
+// Locks the event row so two students cannot take the last seat.
+// Returns the new id, or null if the event is full.
+async function register(eventId, userId, qrToken, info = {}) {
+  const conn = await db.pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [[event]] = await conn.execute('SELECT capacity FROM events WHERE id = ? FOR UPDATE', [eventId]);
+    const [[taken]] = await conn.execute('SELECT COUNT(*) AS c FROM registrations WHERE event_id = ? FOR UPDATE', [eventId]);
+    if (!event || taken.c >= event.capacity) {
+      await conn.rollback();
+      return null;
+    }
+    const [res] = await conn.execute(`
+      INSERT INTO registrations (event_id, user_id, qr_token, reg_name, reg_department, reg_program, reg_year_level, reg_section)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `, [
+      eventId, userId, qrToken,
+      info.name || null, info.department || null, info.program || null,
+      info.year_level || null, info.section || null,
+    ]);
+    await conn.commit();
+    return res.insertId;
+  } catch (err) {
+    await conn.rollback();
+    throw err;
+  } finally {
+    conn.release();
+  }
 }
 
-function findRegistration(eventId, userId) {
-  return db.prepare('SELECT * FROM registrations WHERE event_id = ? AND user_id = ?').get(eventId, userId);
+async function findRegistration(eventId, userId) {
+  return db.get('SELECT * FROM registrations WHERE event_id = ? AND user_id = ?', [eventId, userId]);
 }
 
-function findRegistrationByToken(token) {
-  return db.prepare(`
+async function findRegistrationByToken(token) {
+  return db.get(`
     SELECT r.*, e.title AS event_title, u.name AS user_name
     FROM registrations r
     JOIN events e ON e.id = r.event_id
     JOIN users u ON u.id = r.user_id
     WHERE r.qr_token = ?
-  `).get(token);
+  `, [token]);
 }
 
-function markPresent(regId) {
-  return db.prepare(`
-    UPDATE registrations SET present = 1, present_at = datetime('now')
+async function markPresent(regId) {
+  const res = await db.run(`
+    UPDATE registrations SET present = 1, present_at = UTC_TIMESTAMP()
     WHERE id = ? AND present = 0
-  `).run(regId);
+  `, [regId]);
+  return { changes: res.affectedRows };
 }
 
-function myRegistrations(userId) {
-  return db.prepare(`
+async function myRegistrations(userId) {
+  return db.all(`
     SELECT r.id, r.qr_token, r.present, r.present_at, r.created_at AS registered_at,
            e.id AS event_id, e.title AS event_title, e.starts_at, e.ends_at,
            e.venue_key, e.venue_detail, e.status AS event_status,
@@ -128,23 +148,23 @@ function myRegistrations(userId) {
     FROM registrations r
     JOIN events e ON e.id = r.event_id
     WHERE r.user_id = ?
-    ORDER BY datetime(e.starts_at) DESC
-  `).all(userId);
+    ORDER BY e.starts_at DESC
+  `, [userId]);
 }
 
-function stats() {
-  const totalEvents   = db.prepare('SELECT COUNT(*) AS c FROM events').get().c;
-  const totalUsers    = db.prepare('SELECT COUNT(*) AS c FROM users').get().c;
-  const totalStudents = db.prepare("SELECT COUNT(*) AS c FROM users WHERE role = 'student'").get().c;
-  const totalRegs     = db.prepare('SELECT COUNT(*) AS c FROM registrations').get().c;
-  const totalPresent  = db.prepare('SELECT COUNT(*) AS c FROM registrations WHERE present = 1').get().c;
-  const byStatus = db.prepare('SELECT status, COUNT(*) AS c FROM events GROUP BY status').all();
+async function stats() {
+  const count = async (sql) => (await db.get(sql)).c;
+  const totalEvents   = await count('SELECT COUNT(*) AS c FROM events');
+  const totalUsers    = await count('SELECT COUNT(*) AS c FROM users');
+  const totalStudents = await count("SELECT COUNT(*) AS c FROM users WHERE role = 'student'");
+  const totalRegs     = await count('SELECT COUNT(*) AS c FROM registrations');
+  const totalPresent  = await count('SELECT COUNT(*) AS c FROM registrations WHERE present = 1');
+  const byStatus = await db.all('SELECT status, COUNT(*) AS c FROM events GROUP BY status');
   return { totalEvents, totalUsers, totalStudents, totalRegs, totalPresent, byStatus };
 }
 
 // SQL condition: registrations whose program + section belong to this instructor
 function instructorCondition(instructor) {
-  const User = require('./user');
   if (!instructor || instructor.role !== 'instructor') return null;
   const { parts, params } = User.sectionConditions(instructor, {
     program: 'COALESCE(r.reg_program, u.program)',
@@ -154,25 +174,25 @@ function instructorCondition(instructor) {
   return parts.length ? { sql: '(' + parts.join(' OR ') + ')', params } : null;
 }
 
-function attendanceByInstructor(eventId, instructor) {
+async function attendanceByInstructor(eventId, instructor) {
   const cond = instructorCondition(instructor);
   if (!cond) return [];
-  return db.prepare(`
+  return db.all(`
     SELECT r.id AS reg_id, r.present, r.present_at, r.created_at AS registered_at,
            u.id AS user_id, ${REG_FIELDS}
     FROM registrations r
     JOIN users u ON u.id = r.user_id
     WHERE r.event_id = ? AND ${cond.sql}
     ORDER BY department, program, year_level, section, name
-  `).all(eventId, ...cond.params);
+  `, [eventId, ...cond.params]);
 }
 
-function eventsWithInstructorAttendance(instructor) {
+async function eventsWithInstructorAttendance(instructor) {
   const cond = instructorCondition(instructor);
   if (!cond) return [];
   const mine = `SELECT 1 FROM registrations r JOIN users u ON u.id = r.user_id WHERE r.event_id = e.id AND ${cond.sql}`;
   const count = (extra) => `(SELECT COUNT(*) FROM registrations r JOIN users u ON u.id = r.user_id WHERE r.event_id = e.id ${extra} AND ${cond.sql})`;
-  return db.prepare(`
+  return db.all(`
     SELECT e.*, ou.name AS organizer_name,
       (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id) AS registered_count,
       (SELECT COUNT(*) FROM registrations r WHERE r.event_id = e.id AND r.present = 1) AS present_count,
@@ -181,8 +201,8 @@ function eventsWithInstructorAttendance(instructor) {
     FROM events e
     JOIN users ou ON ou.id = e.organizer_id
     WHERE EXISTS (${mine})
-    ORDER BY datetime(e.starts_at) DESC
-  `).all(...cond.params, ...cond.params, ...cond.params);
+    ORDER BY e.starts_at DESC
+  `, [...cond.params, ...cond.params, ...cond.params]);
 }
 
 module.exports = {

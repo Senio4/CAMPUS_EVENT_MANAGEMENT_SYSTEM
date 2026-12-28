@@ -10,10 +10,10 @@ const { formatDate, eventStatus, venueLabel, venueColor, trimString, eligibility
 const YEAR_LEVELS = ['1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'];
 const { BUILDINGS, CATEGORIES, CAMPUS_CENTER, MAIN_GATE, COLLEGES } = require('../config/constants');
 
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const q = trimString(req.query.q);
   const status = trimString(req.query.status);
-  const events = Event.listPublic({ q, status }).filter(e => e.status !== 'draft');
+  const events = (await Event.listPublic({ q, status })).filter(e => e.status !== 'draft');
 
   const enriched = events.map(e => ({
     ...e,
@@ -36,7 +36,7 @@ router.get('/', (req, res) => {
   });
 });
 
-router.get('/campus-map', (req, res) => {
+router.get('/campus-map', async (req, res) => {
   res.render('campus-map', {
     title: 'CSPC Campus Map',
     highlight: trimString(req.query.venue) || trimString(req.query.building) || null,
@@ -44,11 +44,11 @@ router.get('/campus-map', (req, res) => {
   });
 });
 
-router.get('/events/:id', (req, res) => {
+router.get('/events/:id', async (req, res) => {
   const id = Number.parseInt(req.params.id, 10);
   if (!Number.isFinite(id)) return res.redirect('/');
 
-  const event = Event.findById(id);
+  const event = await Event.findById(id);
   const canSeeDraft = req.user && event && (req.user.role === 'admin' || req.user.id === event.organizer_id);
   if (!event || (event.status === 'draft' && !canSeeDraft)) return res.status(404).render('error', {
     title: 'Event not found', code: 404,
@@ -57,7 +57,7 @@ router.get('/events/:id', (req, res) => {
 
   const live = eventStatus(event);
   let myRegistration = null;
-  if (req.user) myRegistration = Event.findRegistration(event.id, req.user.id);
+  if (req.user) myRegistration = await Event.findRegistration(event.id, req.user.id);
 
   res.render('event-detail', {
     title: event.title,
@@ -79,13 +79,13 @@ router.get('/events/:id', (req, res) => {
 });
 
 // Everything that decides whether this user may register (used by BOTH the form page and the submit)
-function registrationGate(req, event) {
+async function registrationGate(req, event) {
   if (!event) return { ok: false, type: 'error', msg: 'Event not found.', to: '/' };
   const back = `/events/${event.id}`;
   if (req.user.role !== 'student') {
     return { ok: false, type: 'warning', msg: 'Only student accounts can register for events.', to: back };
   }
-  if (Event.findRegistration(event.id, req.user.id)) {
+  if (await Event.findRegistration(event.id, req.user.id)) {
     return { ok: false, type: 'warning', msg: 'You are already registered for this event.', to: '/my-registrations' };
   }
   const live = eventStatus(event);
@@ -117,10 +117,10 @@ function renderRegisterForm(req, res, event, form, errors = []) {
   });
 }
 
-router.get('/events/:id/register', requireLogin, (req, res) => {
+router.get('/events/:id/register', requireLogin, async (req, res) => {
   const id = Number.parseInt(req.params.id, 10);
-  const event = Number.isFinite(id) ? Event.findById(id) : null;
-  const gate = registrationGate(req, event);
+  const event = Number.isFinite(id) ? await Event.findById(id) : null;
+  const gate = await registrationGate(req, event);
   if (!gate.ok) { req.flash(gate.type, gate.msg); return res.redirect(gate.to); }
 
   // Pre-filled from the student's account; the student can fix name / year / section.
@@ -133,10 +133,10 @@ router.get('/events/:id/register', requireLogin, (req, res) => {
   });
 });
 
-router.post('/events/:id/register', requireLogin, (req, res) => {
+router.post('/events/:id/register', requireLogin, async (req, res) => {
   const id = Number.parseInt(req.params.id, 10);
-  const event = Number.isFinite(id) ? Event.findById(id) : null;
-  const gate = registrationGate(req, event);
+  const event = Number.isFinite(id) ? await Event.findById(id) : null;
+  const gate = await registrationGate(req, event);
   if (!gate.ok) { req.flash(gate.type, gate.msg); return res.redirect(gate.to); }
 
   const name = trimString(req.body.name);
@@ -158,19 +158,23 @@ router.post('/events/:id/register', requireLogin, (req, res) => {
   }
 
   const token = crypto.randomBytes(16).toString('hex');
-  Event.register(id, req.user.id, token, { name, department, program, year_level, section });
+  const regId = await Event.register(id, req.user.id, token, { name, department, program, year_level, section });
+  if (!regId) {
+    req.flash('error', 'This event is already full.');
+    return res.redirect(`/events/${id}`);
+  }
 
-  const after = Event.findById(id);
+  const after = await Event.findById(id);
   if (after.registered_count >= after.capacity && after.status === 'open') {
-    Event.setStatus(id, 'full');
+    await Event.setStatus(id, 'full');
   }
 
   req.flash('success', 'You are registered! Your QR code is ready.');
   res.redirect('/my-registrations');
 });
 
-router.get('/my-registrations', requireLogin, (req, res) => {
-  const regs = Event.myRegistrations(req.user.id).map(r => ({
+router.get('/my-registrations', requireLogin, async (req, res) => {
+  const regs = (await Event.myRegistrations(req.user.id)).map(r => ({
     ...r,
     live_status: eventStatus(r),
     venue_label: venueLabel(r.venue_key),
@@ -179,9 +183,9 @@ router.get('/my-registrations', requireLogin, (req, res) => {
   res.render('my-registrations', { title: 'My Registrations', registrations: regs });
 });
 
-router.get('/qr/:token.png', (req, res, next) => {
+router.get('/qr/:token.png', async (req, res, next) => {
   const token = req.params.token;
-  const reg = Event.findRegistrationByToken(token);
+  const reg = await Event.findRegistrationByToken(token);
   if (!reg) return res.status(404).send('Not found');
 
   const payload = JSON.stringify({ t: token, e: reg.event_id, u: reg.user_id });

@@ -4,7 +4,7 @@ const db = require('../config/db');
 const { csrfFrom, loginAs } = require('./helpers/session');
 
 afterAll(() => {
-  db.close();
+  return db.pool.end();
 });
 
 describe('public and anonymous routes', () => {

@@ -1,16 +1,12 @@
 require('dotenv').config();
 const express = require('express');
+require('express-async-errors');
 const session = require('express-session');
+const MySQLStore = require('express-mysql-session')(session);
 const cookieParser = require('cookie-parser');
 const crypto = require('crypto');
 const path = require('path');
-const fs = require('fs');
 
-const dbFile = process.env.DB_PATH || './data/campus.db';
-fs.mkdirSync(path.dirname(path.resolve(dbFile)), { recursive: true });
-
-require('./config/db');
-require('./config/seed')();
 const db = require('./config/db');
 const helpers = require('./utils/helpers');
 const { BUILDINGS, CATEGORIES, CAMPUS_CENTER, MAIN_GATE } = require('./config/constants');
@@ -30,8 +26,12 @@ app.use(express.static(path.join(__dirname, 'public'), {
 const sessionSecret = process.env.SESSION_SECRET;
 if (!sessionSecret) console.warn('WARNING: SESSION_SECRET not set.');
 
+// Tests use the default memory store
+const sessionStore = process.env.NODE_ENV === 'test' ? undefined : new MySQLStore({}, db.pool);
+
 app.use(session({
   name: 'campus.sid',
+  store: sessionStore,
   secret: sessionSecret || crypto.randomBytes(32).toString('hex'),
   resave: false,
   saveUninitialized: false,
@@ -49,7 +49,7 @@ app.locals.CATEGORIES = CATEGORIES;
 app.locals.CAMPUS_CENTER = CAMPUS_CENTER;
 app.locals.MAIN_GATE = MAIN_GATE;
 
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   req.flash = (type, msg) => { req.session.flash = { type, msg }; };
   res.locals.flash = req.session.flash || null;
   delete req.session.flash;
@@ -70,9 +70,10 @@ app.use((req, res, next) => {
   res.locals.year = new Date().getFullYear();
 
   if (req.session.userId) {
-    const u = db.prepare(
-      'SELECT id,name,email,role,college,program,department,year_level,section,organizer_position,organizer_office,avatar_path FROM users WHERE id = ?'
-    ).get(req.session.userId);
+    const u = await db.get(
+      'SELECT id,name,email,role,college,program,department,year_level,section,organizer_position,organizer_office,avatar_path FROM users WHERE id = ?',
+      [req.session.userId]
+    );
     if (u) { req.user = u; res.locals.user = u; }
     else { delete req.session.userId; }
   }

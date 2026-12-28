@@ -57,8 +57,8 @@ function deleteBanner(bannerPath) {
   }
 }
 
-router.get('/events', (req, res) => {
-  const events = Event.listByOrganizer(req.user.id).map(e => ({
+router.get('/events', async (req, res) => {
+  const events = (await Event.listByOrganizer(req.user.id)).map(e => ({
     ...e,
     live_status: eventStatus(e),
     venue_label: venueLabel(e.venue_key),
@@ -68,14 +68,14 @@ router.get('/events', (req, res) => {
   res.render('organizer/dashboard', { title: 'Manage Events', events });
 });
 
-router.get('/events/new', (req, res) => {
+router.get('/events/new', async (req, res) => {
   res.render('organizer/event-form', {
     title: 'Create Event', mode: 'create', venues: VENUES,
     event: { title: '', description: '', banner_path: null, venue_key: 'gym', venue_detail: '', starts_at: '', ends_at: '', capacity: 50, eligible_colleges: '', status: 'draft' },
   });
 });
 
-router.post('/events', upload.single('banner'), (req, res) => {
+router.post('/events', upload.single('banner'), async (req, res) => {
   if (!checkCsrf(req, res)) return;
 
   const data = readEventForm(req.body);
@@ -93,24 +93,24 @@ router.post('/events', upload.single('banner'), (req, res) => {
 
   delete data.audience;
   data.organizer_id = req.user.id;
-  const id = Event.create(data);
+  const id = await Event.create(data);
   req.flash('success', 'Event created.');
   res.redirect(`/organizer/events/${id}`);
 });
 
-router.get('/events/:id', (req, res) => {
-  const event = Event.findById(Number(req.params.id));
+router.get('/events/:id', async (req, res) => {
+  const event = await Event.findById(Number(req.params.id));
   if (!event || (event.organizer_id !== req.user.id && req.user.role !== 'admin')) {
     return res.status(404).render('error', { title: 'Not found', code: 404, message: 'Event not found.' });
   }
   res.render('organizer/event-form', { title: 'Edit Event', mode: 'edit', venues: VENUES, event });
 });
 
-router.post('/events/:id', upload.single('banner'), (req, res) => {
+router.post('/events/:id', upload.single('banner'), async (req, res) => {
   if (!checkCsrf(req, res)) return;
 
   const id = Number(req.params.id);
-  const existing = Event.findById(id);
+  const existing = await Event.findById(id);
   if (!existing || (existing.organizer_id !== req.user.id && req.user.role !== 'admin')) {
     return res.status(404).render('error', { title: 'Not found', code: 404, message: 'Event not found.' });
   }
@@ -138,43 +138,43 @@ router.post('/events/:id', upload.single('banner'), (req, res) => {
   }
 
   delete data.audience;
-  Event.update(id, data);
+  await Event.update(id, data);
   req.flash('success', 'Event updated.');
   res.redirect(`/organizer/events/${id}`);
 });
 
 ['post', 'start', 'complete', 'cancel'].forEach(action => {
-  router.post(`/events/:id/${action}`, (req, res) => {
+  router.post(`/events/:id/${action}`, async (req, res) => {
     const id = Number(req.params.id);
-    const existing = Event.findById(id);
+    const existing = await Event.findById(id);
     if (!existing || (existing.organizer_id !== req.user.id && req.user.role !== 'admin')) {
       return res.status(404).render('error', { title: 'Not found', code: 404, message: 'Event not found.' });
     }
     const map = { post: 'open', start: 'ongoing', complete: 'completed', cancel: 'cancelled' };
-    Event.setStatus(id, map[action]);
+    await Event.setStatus(id, map[action]);
     req.flash('success', `Event marked ${map[action]}.`);
     res.redirect(`/organizer/events/${id}`);
   });
 });
 
-router.post('/events/:id/delete', (req, res) => {
+router.post('/events/:id/delete', async (req, res) => {
   const id = Number(req.params.id);
-  const existing = Event.findById(id);
+  const existing = await Event.findById(id);
   if (!existing || (existing.organizer_id !== req.user.id && req.user.role !== 'admin')) {
     return res.status(404).render('error', { title: 'Not found', code: 404, message: 'Event not found.' });
   }
   deleteBanner(existing.banner_path);
-  Event.remove(id);
+  await Event.remove(id);
   req.flash('success', 'Event deleted.');
   res.redirect('/organizer/events');
 });
 
-router.get('/events/:id/attendance', (req, res) => {
-  const event = Event.findById(Number(req.params.id));
+router.get('/events/:id/attendance', async (req, res) => {
+  const event = await Event.findById(Number(req.params.id));
   if (!event || (event.organizer_id !== req.user.id && req.user.role !== 'admin')) {
     return res.status(404).render('error', { title: 'Not found', code: 404, message: 'Event not found.' });
   }
-  const participants = Event.participants(event.id);
+  const participants = await Event.participants(event.id);
   res.render('organizer/attendance', {
     title: `Attendance · ${event.title}`,
     event: { ...event, venue_label: venueLabel(event.venue_key), starts_fmt: formatDate(event.starts_at) },
@@ -183,20 +183,20 @@ router.get('/events/:id/attendance', (req, res) => {
   });
 });
 
-router.get('/events/:id/export.csv', (req, res) => {
-  const event = Event.findById(Number(req.params.id));
+router.get('/events/:id/export.csv', async (req, res) => {
+  const event = await Event.findById(Number(req.params.id));
   if (!event || (event.organizer_id !== req.user.id && req.user.role !== 'admin')) {
     return res.status(404).render('error', { title: 'Not found', code: 404, message: 'Event not found.' });
   }
-  const rows = filterAttendance(Event.participants(event.id), req.query);
+  const rows = filterAttendance(await Event.participants(event.id), req.query);
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="${attendanceFilename(event, req.query)}"`);
   res.send(attendanceCsv(rows));
 });
 
-router.post('/events/:id/scan', (req, res) => {
+router.post('/events/:id/scan', async (req, res) => {
   const id = Number(req.params.id);
-  const event = Event.findById(id);
+  const event = await Event.findById(id);
   if (!event || (event.organizer_id !== req.user.id && req.user.role !== 'admin')) {
     return res.status(404).json({ ok: false, error: 'Event not found.' });
   }
@@ -206,26 +206,26 @@ router.post('/events/:id/scan', (req, res) => {
     try { token = JSON.parse(token).t || token; } catch {}
   }
 
-  const reg = Event.findRegistrationByToken(token);
+  const reg = await Event.findRegistrationByToken(token);
   if (!reg) return res.json({ ok: false, error: 'Invalid QR code.' });
   if (reg.event_id !== id) return res.json({ ok: false, error: 'QR belongs to a different event.' });
   if (reg.present) return res.json({ ok: false, error: `${reg.user_name} is already marked present.` });
 
-  Event.markPresent(reg.id);
+  await Event.markPresent(reg.id);
   res.json({ ok: true, name: reg.user_name, message: `${reg.user_name} marked present.` });
 });
 
-router.post('/events/:id/present/:regId', (req, res) => {
+router.post('/events/:id/present/:regId', async (req, res) => {
   const id = Number(req.params.id);
   const regId = Number(req.params.regId);
-  const event = Event.findById(id);
+  const event = await Event.findById(id);
   if (!event || (event.organizer_id !== req.user.id && req.user.role !== 'admin')) {
     return res.status(404).render('error', { title: 'Not found', code: 404, message: 'Event not found.' });
   }
-  if (!Event.participants(id).some(p => p.reg_id === regId)) {
+  if (!(await Event.participants(id)).some(p => p.reg_id === regId)) {
     return res.status(404).render('error', { title: 'Not found', code: 404, message: 'Registration not found for this event.' });
   }
-  Event.markPresent(regId);
+  await Event.markPresent(regId);
   req.flash('success', 'Marked present.');
   res.redirect(`/organizer/events/${id}/attendance`);
 });

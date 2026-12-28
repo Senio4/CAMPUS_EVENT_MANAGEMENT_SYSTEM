@@ -2,17 +2,18 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 module.exports = async function setup() {
-  const dbPath = process.env.DB_PATH || './data/test.db';
-  if (!dbPath.includes('test')) {
-    throw new Error(`Refusing to reset ${dbPath}: tests must use a test database`);
+  if (!String(process.env.DB_NAME).includes('test')) {
+    throw new Error(`Refusing to reset ${process.env.DB_NAME}: tests must use a test database`);
   }
+  const db = require('../../config/db');
+  const schema = fs.readFileSync(path.join(__dirname, '../../db/schema.sql'), 'utf8');
 
-  const resolved = path.resolve(dbPath);
-  for (const suffix of ['', '-shm', '-wal']) {
-    if (fs.existsSync(resolved + suffix)) fs.unlinkSync(resolved + suffix);
+  for (const table of ['registrations', 'events', 'users']) {
+    await db.pool.query(`DROP TABLE IF EXISTS ${table}`);
   }
-
-  fs.mkdirSync(path.dirname(resolved), { recursive: true });
-  require('../../config/db');
-  require('../../config/seed')();
+  for (const sql of schema.split(';').map((s) => s.trim()).filter(Boolean)) {
+    await db.pool.query(sql);
+  }
+  await require('../../config/seed')();
+  await db.pool.end();
 };

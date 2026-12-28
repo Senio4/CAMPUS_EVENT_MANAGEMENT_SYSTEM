@@ -10,3 +10,5 @@ test/automated-suite
 cookies.txt
 data/
 main
+desktop.ini
+.env.test.example
