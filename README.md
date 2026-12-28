@@ -153,15 +153,13 @@ UPDATE users SET role='instructor', section='BSIT-A' WHERE email='...';
 
 | ID | Issue |
 |---|---|
-| DEF-009 | An event can be saved with text that is not a date |
-| DEF-010 | A wrong banner file type shows a server error instead of a message |
-| DEF-011 | An invalid event status value causes a server error |
 | DEF-012 | Opening `/logout` from a link logs you out |
 | — | Uploaded banners and profile pictures are lost on redeploy, restart or sleep on the free host |
 | — | There is no password change or reset, and no account deletion |
 | — | Staff sign up as students, with an ID number, before an admin changes their role |
 | — | `/health` does not check the database |
 | — | `tests/lab.js` still expects SQLite and is retired; use `npm test` |
+| — | No limit on wrong password attempts.
 
 The full history is in the [defect log](docs/testing/defect-log.md).
 

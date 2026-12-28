@@ -2,12 +2,13 @@
 
 | ID | Title | Severity | Priority | Status | Assigned |
 |---|---|---|---|---|---|
+| DEF-015 | Very long input causes a 500 error | Major | P2 | Fixed (72a5b47) | Kenneth |
 | DEF-014 | Login page shows demo accounts with their passwords | Critical | P1 | Fixed (ba584e3) | Jayson |
 | DEF-013 | Nobody can register through the sign-up form | Critical | P1 | Fixed (ba584e3) | Kenneth |
 | DEF-012 | A plain link can log a user out | Minor | P3 | Deferred (not Critical or P1) | Kenneth |
-| DEF-011 | Invalid status value causes a 500 error | Minor | P3 | Deferred (not Critical or P1) | Joland |
-| DEF-010 | Wrong banner file type causes a 500 error | Minor | P2 | Deferred (not Critical or P1) | Joland |
-| DEF-009 | Event saved with dates that are not dates | Major | P2 | Deferred (not Critical or P1) | Joland |
+| DEF-011 | Invalid status value causes a 500 error | Minor | P3 |Fixed (72a5b47) | Joland |
+| DEF-010 | Wrong banner file type causes a 500 error | Minor | P2 |Fixed (72a5b47) | Joland |
+| DEF-009 | Event saved with dates that are not dates | Major | P2 |Fixed (72a5b47) | Joland |
 | DEF-008 | Form error messages do not show on the page with the error | Major | P1 | Fixed (0ea9603) | Jayson |
 | DEF-007 | Database and session cookie file are committed to the repository | Critical | P1 | Fixed (43b92e9) | Kenneth |
 | DEF-006 | Students can register for a draft event | Major | P1 | Fixed (767bb7e) | Jayson |
@@ -219,7 +220,7 @@
 - Expected: Student account created
 - Severity: Critical. Priority: P1
 - File: views/register.ejs
-- Assigned: [name]
+- Assigned: Jayson
 - Status: Fixed (ba584e3)
 - Retest: 2026-12-28, Pass, local, Claude (AI)
 
@@ -233,6 +234,21 @@
 - Expected: No credentials shown
 - Severity: Critical. Priority: P1
 - File: views/login.ejs
-- Assigned: [name]
+- Assigned: Jayson
 - Status: Fixed (ba584e3)
 - Retest: 2026-12-28, Pass, local, Claude (AI)
+
+## DEF-015
+- Title: Very long input causes a 500 error
+- Found by: Claude (AI), 2026-12-28
+- Build: 8f04d75 (main), local
+- Environment: Node 22, Linux, MariaDB
+- Steps to reproduce: Logged in as organizer. Create an event with a title of 300 characters
+- Actual: status 500
+- Expected: Rejected with a message; nothing saved
+- Severity: Major. Priority: P2
+- File: routes/organizer.js, routes/auth.js
+- Evidence: tests/routes.test.js, "rejects a title that is too long"
+- Assigned: Kenneth
+- Status: Fixed (72a5b47)
+- Retest: 2026-12-28, Pass, local at e26bea1, Claude (AI)
