@@ -1,0 +1,267 @@
+﻿== 1. History scan ==
+-SESSION_SECRET=change-me-to-a-long-random-string
++DB_PASSWORD=
++SESSION_SECRET=
+-SESSION_SECRET=
++DB_PASSWORD=
++SESSION_SECRET=
+ const sessionSecret = process.env.SESSION_SECRET;
+ if (!sessionSecret) console.warn('WARNING: SESSION_SECRET not set.');
+   secret: sessionSecret || crypto.randomBytes(32).toString('hex'),
++  password: process.env.DB_PASSWORD,
+-    password_hash      TEXT    NOT NULL,
+-    qr_token   TEXT    NOT NULL UNIQUE,
+       name, last_name, student_id, email, password_hash, role,
+-      @name, @last_name, @student_id, @email, @password_hash, @role,
++      :name, :last_name, :student_id, :email, :password_hash, :role,
+-    INSERT OR IGNORE INTO registrations (event_id, user_id, qr_token, present, present_at)
++    INSERT IGNORE INTO registrations (event_id, user_id, qr_token, present, present_at)
++  password_hash VARCHAR(100) NOT NULL,
++  qr_token VARCHAR(64) NOT NULL UNIQUE,
+     SELECT r.id AS reg_id, r.qr_token, r.present, r.present_at, r.created_at AS registered_at,
+-function register(eventId, userId, qrToken, info = {}) {
+-    INSERT INTO registrations (event_id, user_id, qr_token, reg_name, reg_department, reg_program, reg_year_level, reg_section)
+-    eventId, userId, qrToken,
++async function register(eventId, userId, qrToken, info = {}) {
++      INSERT INTO registrations (event_id, user_id, qr_token, reg_name, reg_department, reg_program, reg_year_level, reg_section)
++      eventId, userId, qrToken,
+-function findRegistrationByToken(token) {
++async function findRegistrationByToken(token) {
+     WHERE r.qr_token = ?
+-  `).get(token);
++  `, [token]);
+     SELECT r.id, r.qr_token, r.present, r.present_at, r.created_at AS registered_at,
+   name, last_name, student_id, email, password_hash, role,
+       name, last_name, student_id, email, password_hash, role,
+     name, last_name || null, student_id || null, email, password_hash, role,
+ const { trimString, isEmail, isStrongPassword, isStudentId } = require('../utils/helpers');
+   const password = req.body.password || '';
+   if (!isStrongPassword(password)) errors.push('Password must be at least 8 characters and include a letter and a number.');
+   if (password !== confirm)        errors.push('Passwords do not match.');
+   const hash = bcrypt.hashSync(password, 10);
+     name, last_name, email, password_hash: hash, role,
+   const token = crypto.randomBytes(16).toString('hex');
+-  Event.register(id, req.user.id, token, { name, department, program, year_level, section });
++  const regId = await Event.register(id, req.user.id, token, { name, department, program, year_level, section });
+-router.get('/qr/:token.png', (req, res, next) => {
++router.get('/qr/:token.png', async (req, res, next) => {
+   const token = req.params.token;
+-  const reg = Event.findRegistrationByToken(token);
++  const reg = await Event.findRegistrationByToken(token);
+   const payload = JSON.stringify({ t: token, e: reg.event_id, u: reg.user_id });
+     try { token = JSON.parse(token).t || token; } catch {}
+-  const reg = Event.findRegistrationByToken(token);
++  const reg = await Event.findRegistrationByToken(token);
+-async function loginAs(email, password) {
++async function loginAs(email, password, role = email.split('@')[0]) {
+-  const res = await agent.post('/login').type('form').send({ _csrf, email, password });
++  const res = await agent.post('/login').type('form').send({ _csrf, email, password, role });
++| 4 | Authentication & session handling (`cookie.secure`, secret from env) | Pass / Fail | `app.js` | |
++SESSION_SECRET=
++async function loginAs(email, password) {
++  const res = await agent.post('/login').type('form').send({ _csrf, email, password });
++  it('refuses a POST without a CSRF token with 403', async () => {
++      description: 'This request has no CSRF token.',
++const { trimString, isEmail, isStrongPassword, checkEligibility } = require('../utils/helpers');
++describe('isStrongPassword', () => {
++  ])('password of %s -> valid: %s', (label, expected, pw) => {
++    expect(isStrongPassword(pw)).toBe(expected);
++- Steps to reproduce: Student account whose first name is &lt;img src=x onerror=window.hacked=1>, registered for the event. Organizer pastes the token on the attendance page and presses Enter
++- Steps to reproduce: Organizer saved draft "Secret Draft". As student open / and /events/&lt;draft id>
++| TC-08 | Unposted (draft) event is hidden from students | Security | Organizer saved draft "Secret Draft" | As student open / and /events/&lt;draft id> | Not listed; detail page returns 404 | FR-2 | TBC | listed: true; detail status: 200 / retest: listed: false; detail status: 404 | Fail ΓåÆ DEF-005; Pass (retest) | docs/evidence/TC-08.txt |
++| TC-15 | Same QR cannot be recorded twice | Negative | Organizer owns event; student registered | Scan the token twice on the attendance page | First "marked present"; second "already marked present"; saved once | FR-7, FR-9 | TBC | 1st: Juan Dela Cruz marked present.; 2nd: Juan Dela Cruz is already marked present. | Pass | docs/evidence/TC-15.txt |
++| TC-25 | HTML in a student account name is not run on the scan page | Security | Student account whose first name is &lt;img src=x onerror=window.hacked=1>, registered for the event | Organizer pastes the token on the attendance page and presses Enter | Name shown as plain text; no script runs | NFR-Security | TBC | Script from the name ran in the organizer browser / retest: Shown as text | Fail ΓåÆ DEF-002; Pass (retest) | docs/evidence/TC-25.png |
++| 2 | H-04 | Passwords written to log | Critical | P1 | 1 | 3 | Fix |
++| 3 | H-05 | No CSRF token | Critical | P1 | 2 | 5 | Fix |
++    const r = await this.post('/login', { email, password: pw, role });
++  db.prepare("INSERT INTO users(name,email,password_hash,role) SELECT 'Other Organizer','org2@campus.test',password_hash,'organizer' FROM users WHERE email='organizer@campus.test'").run();
++tc('TC-08','Unposted (draft) event is hidden from students','Security','Organizer saved draft "Secret Draft"','As student open / and /events/<draft id>','Not listed; detail page returns 404','FR-2', async () => {
++  const { row } = await makeEvent(await organizer(), { title: 'Secret Draft', status: 'draft' }); const s = await student();
++  const l = (await s.get('/')).text.includes('Secret Draft'), d = (await s.get('/events/' + row.id)).status; return [!l && d === 404, `listed: ${l}; detail status: ${d}`]; });
++  const t = one('SELECT qr_token t FROM registrations WHERE event_id=?', row.id)?.t; const q = await s.get(`/qr/${t}.png`);
++tc('TC-15','Same QR cannot be recorded twice','Negative','Organizer owns event; student registered','Scan the token twice on the attendance page','First "marked present"; second "already marked present"; saved once','FR-7, FR-9', async () => {
++  const t = one('SELECT qr_token t FROM registrations WHERE event_id=?', row.id).t; await o.get(`/organizer/events/${row.id}/attendance`);
++  const scan = async () => JSON.parse((await o.post(`/organizer/events/${row.id}/scan`, JSON.stringify({ token: t }), { 'content-type': 'application/json', 'x-csrf-token': o.csrf })).text);
++  await v.post('/register', { first_name: 'Fake', last_name: 'Organizer', email: 'fake@campus.test', password: 'Passw0rd1', confirm: 'Passw0rd1', role: 'organizer', college: 'CCS', organizer_position: 'x', organizer_office: 'x' });
++async function uiLogin(p, email, pw, role) { await p.goto('/login'); await p.fill('input[name=email]', email); await p.fill('input[name=password]', pw); await p.locator(`[name=role][value=${role}]`).check({ force: true }).catch(() => p.selectOption('[name=role]', role)); await p.press('input[name=password]', 'Enter'); await p.waitForLoadState(); }
++tc('TC-25','HTML in a student account name is not run on the scan page','Security','Student account whose first name is <img src=x onerror=window.hacked=1>, registered for the event','Organizer pastes the token on the attendance page and presses Enter','Name shown as plain text; no script runs','NFR-Security', async (shot) => {
++  await v.post('/register', { first_name: '<img src=x onerror=window.hacked=1>', last_name: 'Tester', student_id: 'LAB-0001', email: 'xss@campus.test', password: 'Passw0rd1', confirm: 'Passw0rd1', role: 'student', college: 'CCS', program: 'BS Information Technology', year_level: '2nd Year', section: 'A' });
++  const t = one('SELECT qr_token t FROM registrations WHERE event_id=?', row.id).t;
++    await p.fill('#scanToken', t); await p.press('#scanToken', 'Enter'); await p.waitForSelector('#scanResult .alert'); await p.waitForTimeout(300);
++  const srv = spawn('node', ['app.js'], { cwd: ROOT, env: { ...process.env, DB_PATH: DB, PORT, SESSION_SECRET: 'lab', NODE_ENV: 'development' }, stdio: 'ignore' });
+   if (!isStrongPassword(password)) errors.push('Password must be at least 8 characters and include a letter and a number.');
+   if (password !== confirm)        errors.push('Passwords do not match.');
+       var token = input.value.trim();
+-      name, email, password_hash, role,
++      name, last_name, student_id, email, password_hash, role,
+-      @name, @email, @password_hash, @role,
++      @name, @last_name, @student_id, @email, @password_hash, @role,
+-      name: u.name, email: u.email, password_hash: hash,
++      email: u.email, password_hash: hash,
+     && bcrypt.compareSync(password, user.password_hash)
+-  const password   = req.body.password || '';
++  const password           = req.body.password || '';
+   if (!isStrongPassword(password)) errors.push('Password must be at least 8 characters and include a letter and a number.');
+   if (password !== confirm)        errors.push('Passwords do not match.');
+   const hash = bcrypt.hashSync(password, 10);
+     name, last_name, email, password_hash: hash, role,
+   req.flash('success', 'Account created successfully! Please log in with your email and password.');
+ function isStrongPassword(v) {
+   notFound, trimString, isEmail, isStrongPassword,
+-  name, last_name, student_id, email, password_hash, role,
++  name, email, password_hash, role,
+-      name, last_name, student_id, email, password_hash, role,
++      name, email, password_hash, role,
+-    name, last_name || null, student_id || null, email, password_hash, role,
++    name, email, password_hash, role,
+-const { trimString, isEmail, isStrongPassword, isStudentId } = require('../utils/helpers');
++const { trimString, isEmail, isStrongPassword } = require('../utils/helpers');
+   const password = req.body.password || '';
+-    req.flash('error', 'Please enter your email and password.');
+-    && bcrypt.compareSync(password, user.password_hash)
+-    req.flash('error', 'Invalid email or password for the selected role.');
++  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
++    req.flash('error', 'Invalid email or password.');
+-  const password   = req.body.password || '';
++  const password           = req.body.password || '';
+   if (!isStrongPassword(password)) errors.push('Password must be at least 8 characters and include a letter and a number.');
+   if (password !== confirm)        errors.push('Passwords do not match.');
+   const hash = bcrypt.hashSync(password, 10);
+-    name, last_name, email, password_hash: hash, role,
++    name, email, password_hash: hash, role,
+   req.flash('success', 'Account created successfully! Please log in with your email and password.');
+-  name, email, password_hash, role,
++  name, last_name, student_id, email, password_hash, role,
+-      name, email, password_hash, role,
++      name, last_name, student_id, email, password_hash, role,
+-    name, email, password_hash, role,
++    name, last_name || null, student_id || null, email, password_hash, role,
+     && bcrypt.compareSync(password, user.password_hash)
+-  const password           = req.body.password || '';
++  const password   = req.body.password || '';
+   if (!isStrongPassword(password)) errors.push('Password must be at least 8 characters and include a letter and a number.');
+   if (password !== confirm)        errors.push('Passwords do not match.');
+   const hash = bcrypt.hashSync(password, 10);
+     name, last_name, email, password_hash: hash, role,
+   req.flash('success', 'Account created successfully! Please log in with your email and password.');
+-const { trimString, isEmail, isStrongPassword } = require('../utils/helpers');
++const { trimString, isEmail, isStrongPassword, isStudentId } = require('../utils/helpers');
+   const password = req.body.password || '';
++    req.flash('error', 'Please enter your email and password.');
+-  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
+-    req.flash('error', 'Invalid email or password.');
++    && bcrypt.compareSync(password, user.password_hash)
++    req.flash('error', 'Invalid email or password for the selected role.');
+   const password           = req.body.password || '';
+   if (!isStrongPassword(password)) errors.push('Password must be at least 8 characters and include a letter and a number.');
+   if (password !== confirm)        errors.push('Passwords do not match.');
+   const hash = bcrypt.hashSync(password, 10);
+-    name, email, password_hash: hash, role,
++    name, last_name, email, password_hash: hash, role,
+       toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    For Login, logout, registration, password hashing
++const { trimString, isEmail, isStrongPassword } = require('../utils/helpers');
++  const password = req.body.password || '';
++  if (!user || !bcrypt.compareSync(password, user.password_hash)) {
++    req.flash('error', 'Invalid email or password.');
++  const password           = req.body.password || '';
++  if (!isStrongPassword(password)) errors.push('Password must be at least 8 characters and include a letter and a number.');
++  if (password !== confirm)        errors.push('Passwords do not match.');
++  const hash = bcrypt.hashSync(password, 10);
++    name, email, password_hash: hash, role,
++  req.flash('success', 'Account created successfully! Please log in with your email and password.');
++    SELECT r.id AS reg_id, r.qr_token, r.present, r.present_at, r.created_at AS registered_at,
++function register(eventId, userId, qrToken, info = {}) {
++    INSERT INTO registrations (event_id, user_id, qr_token, reg_name, reg_department, reg_program, reg_year_level, reg_section)
++    eventId, userId, qrToken,
++function findRegistrationByToken(token) {
++    WHERE r.qr_token = ?
++  `).get(token);
++    SELECT r.id, r.qr_token, r.present, r.present_at, r.created_at AS registered_at,
++  participants, register, findRegistration, findRegistrationByToken,
++  name, email, password_hash, role,
++      name, email, password_hash, role,
++    name, email, password_hash, role,
++      name, email, password_hash, role,
++      @name, @email, @password_hash, @role,
++      name: u.name, email: u.email, password_hash: hash,
++    INSERT OR IGNORE INTO registrations (event_id, user_id, qr_token, present, present_at)
++    password_hash      TEXT    NOT NULL,
++    qr_token   TEXT    NOT NULL UNIQUE,
++  let token = trimString(req.body.token);
++  if (token.startsWith('{')) {
++    try { token = JSON.parse(token).t || token; } catch {}
++  const reg = Event.findRegistrationByToken(token);
++  const token = crypto.randomBytes(16).toString('hex');
++  Event.register(id, req.user.id, token, { name, department, program, year_level, section });
++router.get('/qr/:token.png', (req, res, next) => {
++  const token = req.params.token;
++  const reg = Event.findRegistrationByToken(token);
++  const payload = JSON.stringify({ t: token, e: reg.event_id, u: reg.user_id });
++    res.set('Content-Disposition', `inline; filename="cspc-qr-${token.slice(0, 8)}.png"`);
++function isStrongPassword(v) {
++  notFound, trimString, isEmail, isStrongPassword,
++const sessionSecret = process.env.SESSION_SECRET;
++if (!sessionSecret) console.warn('WARNING: SESSION_SECRET not set.');
++  secret: sessionSecret || crypto.randomBytes(32).toString('hex'),
++      const token = req.body._csrf || req.get('x-csrf-token');
++      if (token !== req.session.csrf) {
+-SESSION_SECRET=
++SESSION_SECRET=change-me-to-a-long-random-string
++SESSION_SECRET=
++- Role-based access control, bcrypt password hashing, sessions, CSRF tokens, server-side validation
++cp .env.example .env     # then edit SESSION_SECRET
++/* Password show/hide */
++.input-with-icon .password-toggle {
++.input-with-icon .password-toggle:hover { color: var(--text); background: var(--bg-soft); }
++.input-with-icon #password { padding-right: 44px; }
++.input-with-icon #password,
++          <img id="qr-event" src="/qr/<%= myRegistration.qr_token %>.png" alt="Your QR code">
++          <label for="password">Password</label>
++            <input id="password" type="password" name="password" required
++                   autocomplete="current-password" placeholder="Enter your password">
++            <button type="button" class="password-toggle" id="togglePassword"
++                    aria-label="Show password" aria-pressed="false">
++    var pw = document.getElementById('password');
++    var toggle = document.getElementById('togglePassword');
++      var show = pw.type === 'password';
++      pw.type = show ? 'text' : 'password';
++      toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
++          <img id="qr-<%= r.id %>" src="/qr/<%= r.qr_token %>.png" alt="Attendance QR code" crossorigin="anonymous">
++            <a class="btn small secondary" href="/qr/<%= r.qr_token %>.png" target="_blank">Open</a>
++    <p class="muted">Use a handheld scanner, or paste the token/JSON payload.</p>
++      <input id="scanToken" type="text" placeholder="Paste QR token or JSON..."
++    var input = document.getElementById('scanToken');
++      var token = input.value.trim();
++      if (!token) return;
++        headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf },
++        body: JSON.stringify({ token: token }),
++          <!-- Password | Confirm -->
++            <label for="password">Password</label>
++              <input id="password" type="password" name="password" required minlength="8"
++                     autocomplete="new-password" placeholder="Create a password">
++              <button type="button" class="password-toggle" data-target="password" aria-label="Show password" aria-pressed="false"><%- eye %></button>
++            <label for="confirm">Confirm password</label>
++              <input id="confirm" type="password" name="confirm" required minlength="8"
++                     autocomplete="new-password" placeholder="Re-enter password">
++              <button type="button" class="password-toggle" data-target="confirm" aria-label="Show password" aria-pressed="false"><%- eye %></button>
++          <p class="hint field-error" id="confirmError" hidden>Passwords don't match.</p>
++              <input id="admin_code" type="password" name="admin_code" autocomplete="off" placeholder="Enter admin code">
++    /* ---------- Show / hide password ---------- */
++    document.querySelectorAll('.password-toggle').forEach(function (btn) {
++        var show = input.type === 'password';
++        input.type = show ? 'text' : 'password';
++        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
++    /* ---------- Confirm-password check ---------- */
++    var pw = document.getElementById('password');
+== 2. npm audit --audit-level=high ==
+found 0 vulnerabilities
+== 3. Production-only install ==
+
+added 145 packages, and audited 146 packages in 5s
+
+24 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm start after production install: server ran on port 3000
