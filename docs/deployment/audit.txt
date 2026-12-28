@@ -266,4 +266,8 @@ added 145 packages, and audited 146 packages in 5s
 found 0 vulnerabilities
 npm start after production install: server ran on port 3000
 
-
+== 4. Explanation of history scan hits ==
+Git history contains demo passwords from the local seed script (config/seed.js, still in the code)
+and the old login page (removed in ba584e3). They are intended for local testing only; the seed
+refuses to run when NODE_ENV=production.
+Live database check for @campus.test accounts: none found, 2026-12-28
