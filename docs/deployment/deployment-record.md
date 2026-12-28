@@ -6,7 +6,7 @@
 |---|---|
 | Instructor approved the host | [yes/no, date] |
 | Free use lasts until Week 18 | [confirm]. Render allows 750 free instance hours per month |
-| Managed MySQL the host can reach | [provider and plan] |
+| Managed MySQL the host can reach | TiDB Cloud, [plan] |
 | Sign-up without a credit card | [confirm] |
 | Sleeps when idle | Yes, after 15 minutes; waking takes about a minute |
 | Readable logs | Yes, Render **Logs** |
@@ -17,7 +17,7 @@
 | Item | Value |
 |---|---|
 | Date | 2026-12-28, 1:14 PM (Asia/Manila) |
-| By | [name] |
+| By | Kenneth Cornelio |
 | Commit | `f759f00` (main) |
 | Target | Render / CAMPUS_EVENT_MANAGEMENT_SYSTEM |
 | Result | Failed: no open port detected, although the app logged port 10000 |
@@ -27,7 +27,7 @@
 | Item | Value |
 |---|---|
 | Date | 2026-12-28, 1:35 PM (Asia/Manila) |
-| By | [name] |
+| By | Kenneth Cornelio |
 | Commit | `f759f00` (main) |
 | Target | Render / CAMPUS_EVENT_MANAGEMENT_SYSTEM |
 | Changes | MySQL conversion and portability work |
@@ -35,13 +35,13 @@
 | Smoke | Not yet run on the live site; see [smoke-test.md](smoke-test.md) |
 | Rollback | Render → **Deploys** → **Rollback** beside the last good deploy |
 
-## DEPLOYMENT 3 (fill in after pushing the fixes)
+## DEPLOYMENT 3 (live)
 
 | Item | Value |
 |---|---|
-| Date | |
-| By | |
-| Commit | |
+| Date | 2026-12-28, 2:10 PM (Asia/Manila) |
+| By | Kenneth Cornelio |
+| Commit | `ba584e3` (main) |
 | Target | Render / CAMPUS_EVENT_MANAGEMENT_SYSTEM |
 | Changes | DEF-013 registration form; DEF-014 demo passwords removed; documents |
 | Schema | None |
