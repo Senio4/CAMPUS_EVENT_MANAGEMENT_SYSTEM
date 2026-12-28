@@ -2,6 +2,8 @@
 
 | ID | Title | Severity | Priority | Status | Assigned |
 |---|---|---|---|---|---|
+| DEF-014 | Login page shows demo accounts with their passwords | Critical | P1 | Fixed (commit pending) | TBC |
+| DEF-013 | Nobody can register through the sign-up form | Critical | P1 | Fixed (commit pending) | TBC |
 | DEF-012 | A plain link can log a user out | Minor | P3 | Deferred (not Critical or P1) | Kenneth |
 | DEF-011 | Invalid status value causes a 500 error | Minor | P3 | Deferred (not Critical or P1) | Joland |
 | DEF-010 | Wrong banner file type causes a 500 error | Minor | P2 | Deferred (not Critical or P1) | Joland |
@@ -206,3 +208,31 @@
 - Assigned: Kenneth
 - Status: Deferred (not Critical or P1)
 - Retest: 2026-12-27, still fails, Claude (AI)
+
+## DEF-013
+- Title: Nobody can register through the sign-up form
+- Found by: Claude (AI), 2026-12-28
+- Build: f759f00
+- Environment: Node 22, Linux, headless Chromium
+- Steps to reproduce: Open /register, fill every field, click Create account
+- Actual: Refused: first name, last name and student ID are missing from the form
+- Expected: Student account created
+- Severity: Critical. Priority: P1
+- File: views/register.ejs
+- Assigned: TBC
+- Status: Fixed (commit pending)
+- Retest: 2026-12-28, Pass, local, Claude (AI)
+
+## DEF-014
+- Title: Login page shows demo accounts with their passwords
+- Found by: Claude (AI), 2026-12-28
+- Build: f759f00
+- Environment: Node 22, Linux, headless Chromium
+- Steps to reproduce: Open /login without logging in
+- Actual: Four demo emails and passwords are visible
+- Expected: No credentials shown
+- Severity: Critical. Priority: P1
+- File: views/login.ejs
+- Assigned: TBC
+- Status: Fixed (commit pending)
+- Retest: 2026-12-28, Pass, local, Claude (AI)

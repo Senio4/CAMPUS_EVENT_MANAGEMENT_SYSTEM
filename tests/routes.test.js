@@ -93,3 +93,16 @@ describe('ownership and roles', () => {
     expect(res.status).toBe(403);
   });
 });
+describe('Public pages', () => {
+  it('registration form has every field the server requires', async () => {
+    const res = await request(app).get('/register');
+    for (const name of ['first_name', 'last_name', 'student_id', 'email', 'password', 'confirm', 'college', 'program', 'year_level', 'section']) {
+      expect(res.text).toContain(`name="${name}"`);
+    }
+  });
+
+  it('login page shows no demo passwords', async () => {
+    const res = await request(app).get('/login');
+    expect(res.text).not.toContain('data-pass');
+  });
+});

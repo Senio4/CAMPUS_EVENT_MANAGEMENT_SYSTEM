@@ -106,27 +106,6 @@
         Don't have an account? <a href="/register">Create one</a>
       </p>
 
-      <div class="login-divider"><span>Demo accounts</span></div>
-
-      <div class="demo-grid">
-        <button type="button" class="demo-chip" data-email="admin@campus.test" data-pass="Admin123!">
-          <span class="demo-role">Admin</span>
-          <span class="demo-mail">admin@campus.test</span>
-        </button>
-        <button type="button" class="demo-chip" data-email="organizer@campus.test" data-pass="Organizer123!">
-          <span class="demo-role">Organizer</span>
-          <span class="demo-mail">organizer@campus.test</span>
-        </button>
-        <button type="button" class="demo-chip" data-email="instructor@campus.test" data-pass="Instructor123!">
-          <span class="demo-role">Instructor</span>
-          <span class="demo-mail">instructor@campus.test</span>
-        </button>
-        <button type="button" class="demo-chip" data-email="student@campus.test" data-pass="Student123!">
-          <span class="demo-role">Student</span>
-          <span class="demo-mail">student@campus.test</span>
-        </button>
-      </div>
-      <p class="hint text-center" style="margin-top:10px">Click an account to fill in the form.</p>
     </div>
   </div>
 </section>
@@ -153,20 +132,6 @@
       });
     }
     document.querySelectorAll('input[name="role"]').forEach(function (r) { r.addEventListener('change', syncRoles); });
-
-    document.querySelectorAll('.demo-chip').forEach(function (chip) {
-      chip.addEventListener('click', function () {
-        // pick the matching role so the demo account logs in under its own section
-        var demoRole = chip.querySelector('.demo-role').textContent.trim().toLowerCase();
-        var demoRadio = document.querySelector('input[name="role"][value="' + demoRole + '"]');
-        if (demoRadio) { demoRadio.checked = true; syncRoles(); }
-        document.getElementById('email').value = chip.dataset.email;
-        pw.value = chip.dataset.pass;
-        document.querySelectorAll('.demo-chip').forEach(function (c) { c.classList.remove('active'); });
-        chip.classList.add('active');
-        pw.focus();
-      });
-    });
   })();
 </script>
 
