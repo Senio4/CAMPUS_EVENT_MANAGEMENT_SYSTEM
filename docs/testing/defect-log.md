@@ -159,8 +159,8 @@
 - File: routes/organizer.js
 - Evidence: docs/evidence/TC-05.txt
 - Assigned: Joland
-- Status: Deferred (not Critical or P1)
-- Retest: 2026-12-27, still fails, Claude (AI)
+- Status: Fixed (72a5b47)
+- Retest: 2026-12-28, Pass, local at e26bea1, Claude (AI)
 
 ## DEF-010
 - Title: Wrong banner file type causes a 500 error
@@ -175,8 +175,8 @@
 - File: routes/organizer.js
 - Evidence: docs/evidence/TC-19.txt
 - Assigned: Joland
-- Status: Deferred (not Critical or P1)
-- Retest: 2026-12-27, still fails, Claude (AI)
+- Status: Fixed (72a5b47)
+- Retest: 2026-12-28, Pass, local at e26bea1, Claude (AI)
 
 ## DEF-011
 - Title: Invalid status value causes a 500 error
@@ -191,8 +191,8 @@
 - File: routes/organizer.js
 - Evidence: docs/evidence/TC-20.txt
 - Assigned: Joland
-- Status: Deferred (not Critical or P1)
-- Retest: 2026-12-27, still fails, Claude (AI)
+- Status: Fixed (72a5b47)
+- Retest: 2026-12-28, Pass, local at e26bea1, Claude (AI)
 
 ## DEF-012
 - Title: A plain link can log a user out
